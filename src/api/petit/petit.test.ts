@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parsePetit } from "../adapters/petit";
-import { annText, eventName, parsePetitAnnouncements } from "./announcements";
+import { mergeVersionFacts } from "../versions";
+import { annText, eventName, parsePetitAnnouncements, seasonFacts } from "./announcements";
 
 const iso = (d: Date | undefined) => d?.toISOString();
 
@@ -182,5 +183,29 @@ describe("Planet-Karte", () => {
     expect(bare.tasks).toEqual([]);
     expect(bare.sections).toEqual([]);
     expect(bare.nickname).toBe("N");
+  });
+});
+
+describe("Countdown mit Saisons", () => {
+  const now = new Date("2026-12-12T12:00:00Z");
+  const season = { name: "Season of Snowfall", short: "S1", start: new Date("2026-12-10T22:00:00Z"), end: new Date("2027-02-21T21:59:59Z") };
+
+  it("führt die Saison als Version mit Namen", () => {
+    const info = mergeVersionFacts("petit", [seasonFacts({ season })], now)!;
+    expect(info.current).toBe("1.0");
+    expect(info.currentLabel).toBe("S1 · Season of Snowfall");
+    expect(info.nextLabel).toBeUndefined();
+    expect(iso(info.end)).toBe("2027-02-21T21:59:59.000Z");
+    expect(info.endEstimated).toBe(false);
+  });
+
+  it("nennt die nächste Saison, sobald sie angekündigt ist", () => {
+    const next = { name: "Season of Blossoms", short: "S2", start: season.end, end: new Date("2027-05-01T00:00:00Z") };
+    const info = mergeVersionFacts("petit", [seasonFacts({ season, nextSeason: next })], now)!;
+    expect([info.next, info.nextLabel]).toEqual(["2.0", "S2 · Season of Blossoms"]);
+  });
+
+  it("liefert ohne Saison nichts", () => {
+    expect(seasonFacts({}).current).toBeUndefined();
   });
 });

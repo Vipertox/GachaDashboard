@@ -107,6 +107,15 @@ describe("Quellen", () => {
     ]);
   });
 
+  it("zeigt die Saison als eigenen Balken vor Bannern und Events", () => {
+    const items = fromCalendar(
+      "petit",
+      { events: [], banners: [], season: { name: "Season of Snowfall", short: "S1", start: at(-2), end: at(70) } },
+      now,
+    );
+    expect(items).toMatchObject([{ kind: "season", name: "Season of Snowfall", note: "S1", status: "running", source: { type: "season" } }]);
+  });
+
   const mode = { key: "abyss", label: "Spiral Abyss" } as ChallengeMode;
   const challenge = (c: Partial<Challenge>): Challenge => ({ state: "ok", facts: [], start: at(1), end: at(16), ...c });
 

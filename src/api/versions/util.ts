@@ -1,5 +1,17 @@
+import type { GameId } from "../../model/types";
+
 /** Übliche Länge einer Version in Tagen, für Schätzungen ohne Quelle. */
 export const VERSION_DAYS = 42;
+
+/**
+ * Übliche Länge je Spiel. Petit Planet hat Saisons statt Versionen; der Wert ist vorläufig
+ * (S1 dauert gut zehn Wochen) und wird nach zwei Saisons angepasst.
+ */
+const DAYS_BY_GAME: Partial<Record<GameId, number>> = { petit: 72 };
+
+export function versionDays(game: GameId): number {
+  return DAYS_BY_GAME[game] ?? VERSION_DAYS;
+}
 
 /** Kürzer läuft keine Version; ein früheres Ende stammt aus einer einzelnen Bannerphase. */
 export const MIN_VERSION_DAYS = 28;

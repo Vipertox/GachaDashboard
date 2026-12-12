@@ -131,16 +131,25 @@ function Countdowns({
 function CountdownBody({ info, now }: { info: VersionInfo; now: number }) {
   const accent = GAME_ACCENT[info.game];
   const parts = countdownParts(info.end.getTime() - now);
+  // Petit Planet zählt Saisons statt Versionen: Name statt Nummer, ohne geschätzte Folgesaison
+  const seasons = !!info.currentLabel;
+  const nextText = seasons ? info.nextLabel : `v${info.next}`;
   return (
     <>
       <div className="flex items-center gap-2 text-sm flex-wrap">
         <span className="rounded-lg px-2 py-1" style={{ background: "var(--surface-2)" }}>
-          Aktuell <strong>v{info.current}</strong>
+          Aktuell <strong>{seasons ? info.currentLabel : `v${info.current}`}</strong>
         </span>
         <span aria-hidden style={{ color: "var(--muted)" }}>→</span>
         <span className="rounded-lg px-2 py-1" style={{ background: "var(--surface-2)" }}>
-          Demnächst <strong style={{ color: accent }}>v{info.next}</strong>
-          {info.nextGuessed && <span style={{ color: "var(--muted)" }}> (vermutet)</span>}
+          {nextText ? (
+            <>
+              Demnächst <strong style={{ color: accent }}>{nextText}</strong>
+              {!seasons && info.nextGuessed && <span style={{ color: "var(--muted)" }}> (vermutet)</span>}
+            </>
+          ) : (
+            <span style={{ color: "var(--muted)" }}>Nächste Saison noch nicht angekündigt</span>
+          )}
         </span>
       </div>
       {parts ? (
@@ -156,13 +165,15 @@ function CountdownBody({ info, now }: { info: VersionInfo; now: number }) {
         </div>
       ) : (
         <p className="rounded-xl py-4 text-center font-semibold" style={{ background: "var(--surface-2)", color: accent }}>
-          Update läuft – v{info.next} erscheint in Kürze
+          {seasons ? `Saison beendet – ${nextText ?? "die nächste"} beginnt in Kürze` : `Update läuft – v${info.next} erscheint in Kürze`}
         </p>
       )}
       <div className="text-xs space-y-1" style={{ color: "var(--muted)" }}>
         <p>
-          {info.endEstimated ? "Geschätzter Wartungsbeginn" : "Wartungsbeginn"}: {fmtDate(info.end)}
-          {info.endEstimated && " (übliche Versionslänge, noch keine Ankündigung)"}
+          {seasons
+            ? `${info.endEstimated ? "Geschätztes Saisonende" : "Saisonende"}: ${fmtDate(info.end)}`
+            : `${info.endEstimated ? "Geschätzter Wartungsbeginn" : "Wartungsbeginn"}: ${fmtDate(info.end)}`}
+          {info.endEstimated && ` (übliche ${seasons ? "Saisonlänge" : "Versionslänge"}, noch keine Ankündigung)`}
         </p>
         <p>
           Quelle:{" "}

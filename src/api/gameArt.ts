@@ -11,7 +11,7 @@ export interface GameArt {
 }
 
 // `game_id` der Spielkarten, wie in genshin.py (RecordCard).
-const GAME_IDS: Record<number, GameId> = { 2: "genshin", 6: "starrail", 8: "zzz" };
+const GAME_IDS: Record<number, GameId> = { 2: "genshin", 6: "starrail", 8: "zzz", 10: "petit" };
 
 const schema = z.object({
   list: z

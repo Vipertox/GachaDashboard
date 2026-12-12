@@ -3,7 +3,8 @@ import { parseOrThrow } from "../adapters/util";
 import { bannerStatus, eventStatus, isCurrent } from "../events/util";
 import { httpJson } from "../http";
 import { parseZoned } from "../versions/util";
-import type { Banner, BannerKind, GameEvent, Season } from "../../model/types";
+import { seasonLabel as seasonLabelOf } from "../../lib/season";
+import type { Banner, BannerKind, GameEvent, Season, VersionFacts } from "../../model/types";
 
 /**
  * Ankündigungen im Spiel, öffentlich und ohne Anmeldung, siehe docs/Konzept.md, Abschnitt "Petit Planet".
@@ -213,4 +214,30 @@ export async function fetchPetitAnnouncements(signal?: AbortSignal): Promise<Pet
 /** Nur für Tests. */
 export function clearAnnouncementCache() {
   cache = undefined;
+}
+
+/** Saisonnummer aus "S1"; ohne Nummer zählt die Saison als erste. */
+const seasonNumber = (s: Season) => Number(s.short?.match(/\d+/)?.[0] ?? 1);
+
+/**
+ * Für den Countdown: Die Saison läuft intern als Version "1.0", "2.0" …, damit sie sich mit den
+ * Versionen der anderen Spiele zusammenführen lässt. Angezeigt wird `currentLabel`.
+ */
+export function seasonFacts(a: Pick<PetitAnnouncements, "season" | "nextSeason">): VersionFacts {
+  const source = PETIT_NEWS;
+  if (!a.season) return { source };
+  const n = seasonNumber(a.season);
+  return {
+    current: `${n}.0`,
+    currentLabel: seasonLabelOf(a.season),
+    start: a.season.start,
+    end: a.season.end,
+    next: a.nextSeason ? `${seasonNumber(a.nextSeason)}.0` : undefined,
+    nextLabel: a.nextSeason ? seasonLabelOf(a.nextSeason) : undefined,
+    source,
+  };
+}
+
+export async function fetchPetitSeasonFacts(signal?: AbortSignal): Promise<VersionFacts> {
+  return seasonFacts(await fetchPetitAnnouncements(signal));
 }
