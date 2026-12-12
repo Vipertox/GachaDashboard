@@ -46,9 +46,14 @@ export function mapRetcode(retcode: number, message: string): ApiError {
   return new ApiError("unknown", `${message} (retcode ${retcode})`, retcode);
 }
 
-/** Ruft einen HoYoLAB-Endpunkt auf und gibt `data` zurück. */
-export function hoyoGet(url: string, creds: HoyoCredentials, signal?: AbortSignal): Promise<unknown> {
-  return hoyoRequest(url, creds, undefined, signal);
+/** Ruft einen HoYoLAB-Endpunkt auf und gibt `data` zurück; `extra` ergänzt die Header (z. B. `x-rpc-signgame`). */
+export function hoyoGet(
+  url: string,
+  creds: HoyoCredentials,
+  signal?: AbortSignal,
+  extra?: Record<string, string>,
+): Promise<unknown> {
+  return hoyoRequest(url, creds, undefined, signal, extra);
 }
 
 /** Wie `hoyoGet`, aber als POST mit JSON-Body (z. B. Genshin-Figurendetails). */
@@ -66,8 +71,9 @@ async function hoyoRequest(
   creds: HoyoCredentials,
   body: Record<string, unknown> | undefined,
   signal?: AbortSignal,
+  extra?: Record<string, string>,
 ): Promise<unknown> {
-  const headers = hoyoHeaders(creds);
+  const headers = { ...hoyoHeaders(creds), ...extra };
   const json = await httpJson(
     body
       ? {

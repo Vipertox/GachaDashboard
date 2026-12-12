@@ -19,7 +19,8 @@
         { "url": "https://hsr.hoyoverse.com/*" },
         { "url": "https://wutheringwaves.kurogames.com/*" },
         { "url": "https://www.hoyolab.com/*" },
-        { "url": "https://gameta.gg/*" }
+        { "url": "https://gameta.gg/*" },
+        { "url": "https://act.hoyolab.com/planet/*" }
       ]
     },
     {

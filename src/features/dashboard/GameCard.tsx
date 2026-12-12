@@ -7,7 +7,7 @@ import { ERROR_TEXT } from "../../api/errors";
 import { artworkStyle, Card, Chip, GameIcon, OverflowDot, ResourceBar, SeasonBlock, Skeleton, ValueText } from "../../components/ui";
 import { formatClock, formatDuration, isFull } from "../../lib/time";
 import { endsSoon } from "../../lib/endingSoon";
-import { haptic } from "../../lib/native";
+import { haptic, openExternal } from "../../lib/native";
 import { GAME_ACCENT, GAME_META } from "../../model/games";
 import type { GameAccountRef, GameStatus, Profile, Resource } from "../../model/types";
 import { challengeSummary, eventSummary, weeklyResetAt, weeklySummary } from "./taskSummary";
@@ -180,7 +180,9 @@ function TaskChips({
   const challenges = challengeSummary(cq, now);
 
   // Ohne Täglich-Abschnitt (Petit Planet) stehen die Kennzahlen der Karte in `tasks`, z. B. der Omnidex.
-  const dailyTasks = status.sections.find((s) => s.kind === "daily")?.tasks ?? status.tasks;
+  const dailySection = status.sections.find((s) => s.kind === "daily")?.tasks ?? [];
+  const dailyTasks = dailySection.length ? dailySection : status.tasks;
+  const checkIn = status.checkIn;
   // Nächstes Bannerende, wenn das Spiel seine Banner benennt (Petit Planet: Starsea Call)
   const nextBanner = adapter?.bannerLabel
     ? eq.data?.banners
@@ -193,7 +195,7 @@ function TaskChips({
   const showEvents = hasEvents && (!events || events.running > 0);
   // Ohne mitgezählten Modus (alle gesperrt) entfällt der Chip; schlagen alle Abrufe fehl, steht "?" da.
   const showChallenges = modes.length > 0 && (challenges.loading > 0 || challenges.counted > 0 || challenges.failed > 0);
-  if (dailyTasks.length === 0 && !showWeekly && !showEvents && !showChallenges && !nextBanner) return <div className="pb-4" />;
+  if (dailyTasks.length === 0 && !showWeekly && !showEvents && !showChallenges && !nextBanner && !checkIn) return <div className="pb-4" />;
 
   const open = (s: SheetKind) => {
     haptic();
@@ -218,6 +220,20 @@ function TaskChips({
           )}
         </span>
       ))}
+      {checkIn && (
+        // Ein Tipp öffnet die Check-in-Seite von HoYoLAB; die App checkt nicht selbst ein.
+        <button
+          type="button"
+          className="min-h-11 inline-flex items-center rounded-full active:opacity-70"
+          onClick={() => {
+            haptic();
+            void openExternal(checkIn.url);
+          }}
+          aria-label={checkIn.done ? "Täglicher Check-in erledigt" : "Täglicher Check-in heute offen, Check-in-Seite öffnen"}
+        >
+          <Chip done={checkIn.done}>{checkIn.done ? "Check-in" : "Check-in heute offen"}</Chip>
+        </button>
+      )}
       {showWeekly && (
         <button
           type="button"

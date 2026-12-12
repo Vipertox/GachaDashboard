@@ -61,6 +61,15 @@ export interface Season {
   end: Date;
 }
 
+export interface CheckIn {
+  /** Heute schon eingecheckt. */
+  done: boolean;
+  /** Check-in-Tage im laufenden Monat. */
+  days?: number;
+  /** Seite zum Einchecken. */
+  url: string;
+}
+
 /** Nachbar auf dem Planeten (Petit Planet) mit Fortschritt. */
 export interface Neighbor {
   id: string;
@@ -81,6 +90,8 @@ export interface GameStatus {
   /** Stufe im Kopf der Karte, z. B. die Planet-Stufe. */
   level?: { label: string; value: number };
   neighbors?: Neighbor[];
+  /** Täglicher Check-in auf HoYoLAB (Petit Planet); fehlt, wenn der Status nicht abrufbar ist. */
+  checkIn?: CheckIn;
   secondary: Resource[];
   tasks: Task[];
   sections: DetailSection[];
