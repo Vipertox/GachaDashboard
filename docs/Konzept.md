@@ -803,7 +803,7 @@ HoYoverse hat Petit Planet am 4. Dezember 2026 für iOS, Android, PC und den Epi
 - **Gacha *Starsea Call*:** nur kosmetisch (Outfits und Möbel), keine Figuren
 - **Saisons statt Versionen:** die erste ist *Season of Snowfall* (S1), 10. Dezember 2026, 23:00 bis 21. Februar 2027, 22:59 deutscher Zeit
 
-Das Modell der App ist auf Kampfspiele mit Ausdauer, Figuren und Endgame-Modi ausgelegt. Dieser Abschnitt legt fest, was jedes Feature für Petit Planet bedeutet. Umgesetzt ist alles außer dem Chip zum täglichen Check-in, siehe "Offene Punkte".
+Das Modell der App ist auf Kampfspiele mit Ausdauer, Figuren und Endgame-Modi ausgelegt. Dieser Abschnitt legt fest, was jedes Feature für Petit Planet bedeutet. Umgesetzt ist alles außer dem Chip zum täglichen Check-in; dessen Endpunkt ist inzwischen bekannt, siehe "Datenquellen".
 
 ### Datenquellen
 
@@ -819,7 +819,7 @@ Geprüft am 12. Dezember 2026, ohne Anmeldung: öffentliche Endpunkte direkt auf
 | | `…/api/hyg/background` (POST) | HoYoLAB-Cookie | Setzt nur den Kartenhintergrund, für die App ohne Nutzen |
 | Echtzeit-Notizen | `…/api/hyg/note`, `bbs-api-os.hoyolab.com/game_record/hyg/…` | – | **Gibt es nicht** (HTTP 404). Also keine Ausdauer, keine Timer, keine Tagesaufgaben |
 | Ankündigungen | `sg-hyg-api.hoyoverse.com/common/hyg_global/announcement/api/getAnnList` und `getAnnContent`, `region=prod_official_asia`, `game=hyg` | nein | Saison mit Travel-Pass-Laufzeit, Events und Starsea-Call-Banner mit Beginn und Ende, Text mit genauen Zeiten (`timezone` 8). Andere Regionen liefern eine leere Liste |
-| Täglicher Check-in | Seite `act.hoyolab.com/planet/mx-community/signin/` | HoYoLAB-Cookie | Check-in-Status. Der Endpunkt dahinter ist noch nicht ausgelesen |
+| Täglicher Check-in | `sg-act-public-api.hoyolab.com/event/luna/hyg/os/info?act_id=e202611201450041` mit Header `x-rpc-signgame: hyg` | HoYoLAB-Cookie | Status des Tages: `is_sign` (heute schon eingecheckt), `today` (Datum des Check-in-Tags), `total_sign_day`, `sign_cnt_missed`. Ohne den Header antwortet er mit `retcode -500001`. `…/home?act_id=…` liefert die Belohnungen des Monats (`awards[]` mit `name`, `icon`, `cnt`, deutsch mit `lang=de-de`). Gefunden im Skript der Seite `act.hoyolab.com/planet/mx-community/signin/` (Host aus `communityApiHost`, `act_id` aus `preloadConfigs`), geprüft am 12. Dezember 2026. Der Host steht schon in der Freigabeliste. Den Check-in selbst (`…/sign`, POST) ruft die App nicht auf |
 | [gameta.gg](https://gameta.gg/petit-planet/) | – | – | Fan-Seite ohne Schnittstelle: Events (auch angekündigte ohne Datum), Banner, Codes, Omnidex-Listen, Greenmarket-Preise. Die App verlinkt sie nur und liest sie nicht aus |
 
 #### Verfügbare Daten
@@ -846,7 +846,7 @@ Die Kategorienamen kommen nur auf Chinesisch (动物, 植物, 食物, 家具, �
 | Feature | Petit Planet | Quelle |
 | --- | --- | --- |
 | Profile und Anmeldung | Gleiches HoYoLAB-Login, `GAME_BIZ.petit = "hyg_global"`. `pickRoles` findet das Konto ohne weitere Änderung | Konten-Endpunkt |
-| Dashboard-Karte | Restlaufzeit der Saison statt Ausdauer, Planet-Stufe im Kopf, Chips für Omnidex, Events und Bannerende (Check-in offen) | Ankündigungen, Planet-Karte |
+| Dashboard-Karte | Restlaufzeit der Saison statt Ausdauer, Planet-Stufe im Kopf, Chips für Omnidex, Events und Bannerende, geplant Check-in | Ankündigungen, Planet-Karte |
 | Detailseite, Übersicht | Saison im Kopf, Konto (Planet-Stufe, aktive Tage, Planet, Galaxie, dabei seit), Sammlung (Omnidex je Kategorie), Nachbarn | Planet-Karte, Ankündigungen |
 | Detailseite, Events | Laufende Events, Starsea-Call-Banner, angekündigte Events als Verweis auf gameta.gg | Ankündigungen |
 | Detailseite, Figuren | Entfällt, das Spiel hat keine Figuren | – |
@@ -876,7 +876,7 @@ Chips unter dem Balken:
 - **Events · 4 laufen:** wie bei den anderen Spielen aus dem Event-Kalender, hier aus den Ankündigungen. Die Ankündigungen kennen keinen Fortschritt, gezählt werden laufende statt offene Events (`EventAdapter.noProgress`).
 - **Starsea Call endet in 23 T:** das nächste Bannerende, in der Warnfarbe ab drei Tagen vor Ende (`endingSoon`). Der Name kommt aus `EventAdapter.bannerLabel`, ein Tipp öffnet den Tab Events.
 - **Omnidex · 38 %:** gesammelt durch gesamt aus der Planet-Karte. Er steht in `GameStatus.tasks` mit `percent`, weil Petit Planet keinen Abschnitt Täglich hat.
-- **Check-in heute offen:** noch nicht umgesetzt, der Endpunkt für den Status ist nicht gefunden. Ein automatischer Check-in bleibt wie bisher außen vor.
+- **Check-in heute offen:** noch nicht umgesetzt. Quelle ist `luna/hyg/os/info` (`is_sign`), siehe "Datenquellen". Ein automatischer Check-in bleibt wie bisher außen vor.
 
 Ein Tipp auf die Planet-Stufe im Kopf oder auf Saison und Balken öffnet die Detailseite.
 
@@ -913,7 +913,7 @@ Ein Tipp auf die Planet-Stufe im Kopf oder auf Saison und Balken öffnet die Det
 
 ### Offene Punkte
 
-- Endpunkt für den Status des täglichen Check-ins finden. Bis dahin entfällt der Chip
+- Chip für den täglichen Check-in umsetzen, der Endpunkt ist gefunden
 - Bedeutung von `most_recent_score` klären
 - Prüfen, ob die Regeln für Ankündigungen ohne Spielinhalt bei neuen Events halten, und die übliche Saisonlänge nach zwei Saisons festlegen
 
@@ -1205,4 +1205,5 @@ Die Umsetzung beginnt im Browser mit einem Spiel und wird dann schrittweise auf 
 - [x] Petit Planet, Countdown mit Saisonnamen
 - [x] Petit Planet, Planet-Karte: Feldnamen ermitteln, Adapter, optionale Hauptressource und Saison-Anzeige auf der Dashboard-Karte, Abschnitte Konto, Sammlung und Nachbarn
 - [x] Petit Planet, README-Tabelle und Konzept nachziehen
-- [ ] Petit Planet, Chip für den täglichen Check-in, sobald der Endpunkt bekannt ist
+- [x] Petit Planet, Endpunkt für den Status des täglichen Check-ins finden
+- [ ] Petit Planet, Chip für den täglichen Check-in
