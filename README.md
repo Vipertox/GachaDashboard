@@ -12,6 +12,7 @@ Eine Codebasis für Android, Windows und den lokalen Browser.
 - **Detailseite, Tab Herausforderungen:** Wiederkehrende Endgame-Modi wie Spiral Abyss, Pure Fiction oder Shiyu Defense mit Stand und Restlaufzeit, umschaltbar auf die vorherige Periode. Eine Kurzfassung steht in der Übersicht unter Wöchentlich
 - **Zeitleiste:** Banner, Events und die Perioden der Herausforderungen als Balken auf einer Tagesachse mit Markierung für jetzt, über alle Spiele in der Navigation und je Spiel als eigener Tab. Filter nach Art und Spiel, ein Tipp öffnet Event oder Banner
 - **Countdown:** pro Spiel aktuelle und nächste Version mit Countdown in Tagen, Stunden, Minuten und Sekunden bis zum Update, bei Petit Planet bis zum Saisonende. Daten aus den offiziellen Ankündigungen (HoYoverse, Kuro Games), dem HoYoLAB-Bannerkalender und ersatzweise den Fandom-Wikis
+- **Täglicher Check-in:** Knopf oben rechts im Kartenkopf bei Genshin Impact, Honkai: Star Rail, Zenless Zone Zero und Petit Planet. Ein Tipp sammelt die Belohnung des Tages ein, nie automatisch. Wuthering Waves hat keinen, der Check-in dort braucht einen eigenen Kuro-BBS-Login
 - **Profile:** Mehrere HoYoLAB-Logins mit Wechsel per Tipp
 
 | Spiel | Live-Werte | Figuren | Herausforderungen | Events und Banner |
@@ -20,7 +21,7 @@ Eine Codebasis für Android, Windows und den lokalen Browser.
 | Honkai: Star Rail | ✓ | ✓ | Memory of Chaos, Pure Fiction, Apocalyptic Shadow, Anomaly Arbitration | ✓ |
 | Zenless Zone Zero | ✓ | ✓, Details beim Antippen | Shiyu Defense, Deadly Assault, Threshold Simulation | ✓ |
 | Wuthering Waves | ✓, dazu Sammlung (Musikalben, Fahrzeug, Schatztruhen) und Konto (Union-Stufe, Weltstufe, aktive Tage) | Nur Anzahl der Resonatoren, die Kuro-Schnittstelle liefert keine Figurendaten | –, die Kuro-Schnittstelle liefert dazu keine Daten | Nur Banner, aus dem [Wuthering Waves Wiki](https://wutheringwaves.fandom.com) (CC BY-SA) |
-| Petit Planet | Keine Ausdauer: Restlaufzeit der Saison, täglicher Check-in per Knopf im Kartenkopf, Konto (Planet-Stufe, aktive Tage, Planet, Galaxie), Omnidex je Kategorie und Nachbarn | –, das Spiel hat keine Figuren | –, das Spiel hat keine Endgame-Modi | Events und Starsea-Call-Banner (Outfits, Möbel) aus den Ankündigungen im Spiel, eigener Tab |
+| Petit Planet | Keine Ausdauer: Restlaufzeit der Saison, Konto (Planet-Stufe, aktive Tage, Planet, Galaxie), Omnidex je Kategorie und Nachbarn | –, das Spiel hat keine Figuren | –, das Spiel hat keine Endgame-Modi | Events und Starsea-Call-Banner (Outfits, Möbel) aus den Ankündigungen im Spiel, eigener Tab |
 
 ## Stack
 

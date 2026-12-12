@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parsePetit } from "../adapters/petit";
-import { CHECK_IN_PAGE, parseCheckIn, signNeedsPage } from "./checkIn";
+import { parseCheckIn } from "../checkIn";
 import { mergeVersionFacts } from "../versions";
 import { annText, eventName, parsePetitAnnouncements, seasonFacts } from "./announcements";
 
@@ -215,27 +215,13 @@ describe("Täglicher Check-in", () => {
   // Gekürzt aus luna/hyg/os/info vom 12.12.2026
   const INFO = { total_sign_day: 1, today: "2026-12-12", is_sign: false, is_sub: false, region: "", sign_cnt_missed: 7 };
 
-  it("liest den Status des Tages", () => {
-    expect(parseCheckIn(INFO)).toEqual({ done: false, days: 1, url: CHECK_IN_PAGE });
-    expect(parseCheckIn({ ...INFO, is_sign: true }).done).toBe(true);
-  });
-
   it("steht auf der Detailseite unter Täglich", () => {
-    const s = parsePetit(INDEX, ROLE, { uid: "1" }, undefined, new Date(), parseCheckIn(INFO));
+    const s = parsePetit(INDEX, ROLE, { uid: "1" }, undefined, new Date(), parseCheckIn("petit", INFO));
     expect(s.checkIn?.done).toBe(false);
     const daily = s.sections[0];
     expect(daily.kind).toBe("daily");
     expect(daily.flags).toEqual([{ label: "Täglicher Check-in", done: false, text: "heute offen" }]);
     expect(daily.tasks).toEqual([]);
-  });
-});
-
-describe("Check-in einsammeln", () => {
-  it("erkennt, wenn HoYoLAB eine Bestätigung verlangt", () => {
-    expect(signNeedsPage({ code: "ok", risk_code: 0, gt: "", challenge: "", success: 0, is_risk: false })).toBe(false);
-    expect(signNeedsPage({ is_risk: true })).toBe(true);
-    expect(signNeedsPage({ gt_result: { is_risk: true } })).toBe(true);
-    expect(signNeedsPage(null)).toBe(false);
   });
 });
 

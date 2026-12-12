@@ -5,7 +5,7 @@ import { optStr } from "../characters/util";
 import { fmtNum, unixDate } from "../challenges/util";
 import { hoyoGet, uidParams } from "../hoyolab";
 import { fetchPetitAnnouncements } from "../petit/announcements";
-import { claimCheckIn, fetchCheckIn } from "../petit/checkIn";
+import { claimCheckIn, optionalCheckIn, withCheckIn } from "../checkIn";
 import type { CheckIn, GameAdapter, GameStatus, Neighbor, Season } from "../../model/types";
 
 /** Planet-Karte von HoYoLAB ("My Planet Card"), Parameter `uid` und `region`. */
@@ -82,17 +82,11 @@ export function parsePetit(
     ],
   });
 
-  // Auf der Detailseite als Täglich; die Karte zeigt den Check-in als eigenen Chip.
-  const daily = section("daily", {
-    flags: checkIn ? [{ label: "Täglicher Check-in", done: checkIn.done, text: checkIn.done ? "erledigt" : "heute offen" }] : [],
-    facts: checkIn?.days !== undefined ? [{ label: "Check-in-Tage im Monat", value: String(checkIn.days) }] : [],
-  });
-
   const neighbors: Neighbor[] = (i.npc_list ?? [])
     .filter((n) => n.name_mi18n)
     .map((n) => ({ id: String(n.id), name: n.name_mi18n!, iconUrl: n.icon ?? undefined, level: n.favor_level }));
 
-  return {
+  return withCheckIn({
     game: "petit",
     uid: account.uid,
     nickname: r.nickname || account.nickname || account.uid,
@@ -101,11 +95,10 @@ export function parsePetit(
     secondary: [],
     // Auf der Karte als Chip "Omnidex · 15 %"
     tasks: total?.total ? [{ label: "Omnidex", done: total.cur ?? 0, total: total.total, percent: true }] : [],
-    sections: [daily, accountInfo, collection].filter(nonEmpty),
+    sections: [accountInfo, collection].filter(nonEmpty),
     neighbors,
-    checkIn,
     fetchedAt: now,
-  };
+  }, checkIn);
 }
 
 export const petitAdapter: GameAdapter = {
@@ -113,7 +106,6 @@ export const petitAdapter: GameAdapter = {
   fetchStatus: (account, signal) =>
     fetchWithCredentials(account, async (creds) => {
       const qs = uidParams(account);
-      // Die Saison kommt aus den öffentlichen Ankündigungen; fehlt sie, bleibt die Planet-Karte trotzdem sichtbar.
       // Saison (öffentliche Ankündigungen) und Check-in sind Beiwerk: Fehlen sie, bleibt die Planet-Karte sichtbar.
       const optional = <T>(p: Promise<T>) =>
         p.catch((e: unknown) => {
@@ -124,9 +116,9 @@ export const petitAdapter: GameAdapter = {
         hoyoGet(`${BASE}/index?${qs}`, creds, signal),
         hoyoGet(`${BASE}/role/basicInfo?${qs}`, creds, signal),
         optional(fetchPetitAnnouncements(signal)),
-        optional(fetchCheckIn(creds, signal)),
+        optionalCheckIn("petit", creds, signal),
       ]);
       return parsePetit(index, role, account, ann?.season, new Date(), checkIn);
     }),
-  claimCheckIn: (account, signal) => fetchWithCredentials(account, (creds) => claimCheckIn(creds, signal)),
+  claimCheckIn: (account, signal) => fetchWithCredentials(account, (creds) => claimCheckIn("petit", creds, signal)),
 };
