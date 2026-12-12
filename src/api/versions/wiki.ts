@@ -1,5 +1,5 @@
 import { pagesWithPrefix, pageContents, wikiUrl, WIKIS } from "../fandom";
-import type { GameId, VersionFacts } from "../../model/types";
+import type { VersionFacts } from "../../model/types";
 import { compareVersion, maxVersion, parseWikiDate } from "./util";
 
 const VERSION_PAGE = /^Version\/(\d+\.\d+)$/;
@@ -54,7 +54,7 @@ export function wikiFacts(pages: WikiVersionPage[], source: VersionFacts["source
 }
 
 /** Liest die Versionsseiten `Version/X.Y` des Spiel-Wikis; nur die drei neuesten werden geladen. */
-export async function fetchWikiFacts(game: GameId, defaultHour: number, signal?: AbortSignal): Promise<VersionFacts> {
+export async function fetchWikiFacts(game: keyof typeof WIKIS, defaultHour: number, signal?: AbortSignal): Promise<VersionFacts> {
   const wiki = WIKIS[game];
   const versions = (await pagesWithPrefix("Version/", signal, wiki))
     .map((t) => t.match(VERSION_PAGE)?.[1])

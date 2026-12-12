@@ -35,6 +35,9 @@ export const ALLOWED_HOSTS = new Set([
   "bbs-api-os.hoyolab.com",
   "sg-act-nap-api.hoyolab.com",
   "api-account-os.hoyolab.com",
+  // Petit Planet: Planet-Karte (HoYoLAB) und Ankündigungen
+  "sg-act-public-api.hoyolab.com",
+  "sg-hyg-api.hoyoverse.com",
   "pc-launcher-sdk-api.kurogame.net",
   "wutheringwaves.fandom.com",
   // Countdown: offizielle Ankündigungen und Versionsseiten der Wikis

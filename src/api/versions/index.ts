@@ -4,6 +4,7 @@ import { fetchHoyoAnnouncements } from "./hoyoverse";
 import { fetchKuroNews } from "./kuro";
 import { addDays, compareVersion, guessNextVersion, maxVersion, MIN_VERSION_DAYS, nextUpdateAfter, UPDATE_HOUR, VERSION_DAYS } from "./util";
 import { fetchWikiFacts } from "./wiki";
+import { WIKIS } from "../fandom";
 
 /** Spiele mit Countdown, in der Reihenfolge der Seite ohne Profil. */
 export const VERSION_GAMES: GameId[] = ["genshin", "starrail", "zzz", "wuwa"];
@@ -23,6 +24,7 @@ const DEFAULT_HOUR: Record<GameId, number> = {
   starrail: UPDATE_HOUR.hoyoverse,
   zzz: UPDATE_HOUR.hoyoverse,
   wuwa: UPDATE_HOUR.kuro,
+  petit: UPDATE_HOUR.hoyoverse,
 };
 
 /** Ohne `current` ist eine Quelle wertlos, Fehler einzelner Quellen fallen weg. */
@@ -43,7 +45,7 @@ export interface FetchedFacts {
 
 /** Offizielle Quelle und Wiki parallel; ein Fehler nur einer Quelle bleibt folgenlos. */
 export async function fetchVersionFacts(game: GameId, signal?: AbortSignal): Promise<FetchedFacts> {
-  const [official, wiki] = await Promise.all([settle(OFFICIAL[game]?.(signal)), settle(fetchWikiFacts(game, DEFAULT_HOUR[game], signal))]);
+  const [official, wiki] = await Promise.all([settle(OFFICIAL[game]?.(signal)), settle(game in WIKIS ? fetchWikiFacts(game as keyof typeof WIKIS, DEFAULT_HOUR[game], signal) : undefined)]);
   if (!official && !wiki) throw new ApiError("network", "Keine Quelle für die Version erreichbar");
   return { official, wiki };
 }

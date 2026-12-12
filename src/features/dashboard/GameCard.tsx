@@ -4,12 +4,12 @@ import { useCurrentChallenges, useEvents, useGameArt, useGameStatus, useNow } fr
 import { CHALLENGE_MODES } from "../../api/challenges";
 import { EVENT_ADAPTERS } from "../../api/events";
 import { ERROR_TEXT } from "../../api/errors";
-import { artworkStyle, Card, Chip, GameIcon, OverflowDot, ResourceBar, Skeleton, ValueText } from "../../components/ui";
+import { artworkStyle, Card, Chip, GameIcon, OverflowDot, ResourceBar, SeasonBlock, Skeleton, ValueText } from "../../components/ui";
 import { formatClock, formatDuration, isFull } from "../../lib/time";
 import { endsSoon } from "../../lib/endingSoon";
 import { haptic } from "../../lib/native";
 import { GAME_ACCENT, GAME_META } from "../../model/games";
-import type { GameAccountRef, GameStatus, Profile } from "../../model/types";
+import type { GameAccountRef, GameStatus, Profile, Resource } from "../../model/types";
 import { challengeSummary, eventSummary, weeklyResetAt, weeklySummary } from "./taskSummary";
 import { ChallengesSheet, OpenEventsSheet, WeeklySheet } from "./TaskSheets";
 
@@ -32,6 +32,14 @@ export function GameCard({ profile, gameRef }: { profile: Profile; gameRef: Game
           {gameRef.nickname ?? status?.nickname ?? gameRef.uid} · {gameRef.uid}
         </div>
       </div>
+      {status?.level && (
+        <span
+          className="ml-auto shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+          style={{ background: "color-mix(in srgb, var(--surface) 70%, transparent)" }}
+        >
+          {status.level.label} {status.level.value}
+        </span>
+      )}
     </div>
   );
 
@@ -72,8 +80,6 @@ export function GameCard({ profile, gameRef }: { profile: Profile; gameRef: Game
   }
 
   const p = status.primary;
-  const full = isFull(p, now);
-
 
   return (
     <Card accent={accent}>
@@ -81,24 +87,16 @@ export function GameCard({ profile, gameRef }: { profile: Profile; gameRef: Game
       <Link to={detailPath} onClick={() => haptic()} className="block active:opacity-80">
         {header}
         <div className={`p-4 pb-0 space-y-3 ${stale ? "opacity-60" : ""}`}>
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="flex items-center gap-3 min-w-0">
-              <GameIcon iconKey={p.iconKey} size={32} label={p.label} />
-              <span className="text-sm truncate" style={{ color: "var(--muted)" }}>
-                {p.label}
-              </span>
+          {/* Ohne Ausdauer (Petit Planet) steht die Restlaufzeit der Saison an ihrer Stelle */}
+          {p ? (
+            <PrimaryBlock p={p} now={now} accent={accent} />
+          ) : status.season ? (
+            <SeasonBlock season={status.season} now={now} accent={accent} />
+          ) : (
+            <div className="text-sm" style={{ color: "var(--muted)" }}>
+              Saison nicht abrufbar
             </div>
-            <div className="flex items-center gap-2 text-2xl font-semibold">
-              <OverflowDot r={p} now={now} />
-              <ValueText r={p} now={now} />
-            </div>
-          </div>
-          <ResourceBar r={p} now={now} accent={accent} />
-          <div className="text-sm" style={{ color: "var(--muted)" }}>
-            {full || !p.fullAt
-              ? "Voll"
-              : `Voll um ${formatClock(p.fullAt, now)} · in ${formatDuration(p.fullAt.getTime() - now)}`}
-          </div>
+          )}
         </div>
       </Link>
       <TaskChips profile={profile} gameRef={gameRef} status={status} now={now} accent={accent} detailPath={detailPath} dim={stale} />
@@ -111,7 +109,37 @@ export function GameCard({ profile, gameRef }: { profile: Profile; gameRef: Game
   );
 }
 
+/** Hauptressource mit Balken und Zeitpunkt, an dem sie voll ist. */
+function PrimaryBlock({ p, now, accent }: { p: Resource; now: number; accent: string }) {
+  const full = isFull(p, now);
+  return (
+    <>
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-center gap-3 min-w-0">
+          <GameIcon iconKey={p.iconKey} size={32} label={p.label} />
+          <span className="text-sm truncate" style={{ color: "var(--muted)" }}>
+            {p.label}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 text-2xl font-semibold">
+          <OverflowDot r={p} now={now} />
+          <ValueText r={p} now={now} />
+        </div>
+      </div>
+      <ResourceBar r={p} now={now} accent={accent} />
+      <div className="text-sm" style={{ color: "var(--muted)" }}>
+        {full || !p.fullAt
+          ? "Voll"
+          : `Voll um ${formatClock(p.fullAt, now)} · in ${formatDuration(p.fullAt.getTime() - now)}`}
+      </div>
+    </>
+  );
+}
+
 type SheetKind = "weekly" | "events" | "challenges";
+
+const percentText = (done: number, total: number) =>
+  `${(total ? (done / total) * 100 : 0).toLocaleString("de-DE", { maximumFractionDigits: 0 })} %`;
 
 /** Daily-, Weekly-, Event- und Herausforderungen-Chips; ein Tipp auf alle außer Daily öffnet die Einzelheiten als Bottom Sheet, ohne die Karte zu verlassen. */
 function TaskChips({
@@ -151,13 +179,21 @@ function TaskChips({
   const challengeResults = modes.map((mode, i) => ({ mode, data: cq[i]?.data, error: cq[i]?.error }));
   const challenges = challengeSummary(cq, now);
 
-  const dailyTasks = status.sections.find((s) => s.kind === "daily")?.tasks ?? [];
+  // Ohne Täglich-Abschnitt (Petit Planet) stehen die Kennzahlen der Karte in `tasks`, z. B. der Omnidex.
+  const dailyTasks = status.sections.find((s) => s.kind === "daily")?.tasks ?? status.tasks;
+  // Nächstes Bannerende, wenn das Spiel seine Banner benennt (Petit Planet: Starsea Call)
+  const nextBanner = adapter?.bannerLabel
+    ? eq.data?.banners
+        .filter((b) => b.status === "running" && b.end && b.end.getTime() > now)
+        .sort((a, b) => a.end!.getTime() - b.end!.getTime())[0]
+    : undefined;
+  const noProgress = !!adapter?.noProgress;
 
   const showWeekly = weekly.items.length > 0;
   const showEvents = hasEvents && (!events || events.running > 0);
   // Ohne mitgezählten Modus (alle gesperrt) entfällt der Chip; schlagen alle Abrufe fehl, steht "?" da.
   const showChallenges = modes.length > 0 && (challenges.loading > 0 || challenges.counted > 0 || challenges.failed > 0);
-  if (dailyTasks.length === 0 && !showWeekly && !showEvents && !showChallenges) return <div className="pb-4" />;
+  if (dailyTasks.length === 0 && !showWeekly && !showEvents && !showChallenges && !nextBanner) return <div className="pb-4" />;
 
   const open = (s: SheetKind) => {
     haptic();
@@ -171,9 +207,15 @@ function TaskChips({
     <div className={`px-4 pt-1.5 pb-2.5 flex flex-wrap items-center gap-x-2 ${dim ? "opacity-60" : ""}`}>
       {dailyTasks.map((t) => (
         <span key={t.label} className="min-h-11 inline-flex items-center">
-          <Chip done={t.done >= t.total} iconKey={t.iconKey}>
-            {t.label} {t.done}/{t.total}
-          </Chip>
+          {t.percent ? (
+            <Chip done={t.done >= t.total} iconKey={t.iconKey}>
+              {t.label} · {percentText(t.done, t.total)}
+            </Chip>
+          ) : (
+            <Chip done={t.done >= t.total} iconKey={t.iconKey}>
+              {t.label} {t.done}/{t.total}
+            </Chip>
+          )}
         </span>
       ))}
       {showWeekly && (
@@ -194,10 +236,14 @@ function TaskChips({
             className="min-h-11 inline-flex items-center rounded-full active:opacity-70"
             onClick={() => open("events")}
             aria-haspopup="dialog"
-            aria-label={events ? `Events: ${openText(events.open.length)}${events.endingSoon > 0 ? `, ${events.endingSoon} enden bald` : ""}` : "Events: nicht abrufbar"}
+            aria-label={
+              events
+                ? `Events: ${noProgress ? `${events.running} laufen` : openText(events.open.length)}${events.endingSoon > 0 ? `, ${events.endingSoon} enden bald` : ""}`
+                : "Events: nicht abrufbar"
+            }
           >
-            <Chip done={!!events && events.open.length === 0} warn={!!events && events.endingSoon > 0}>
-              {events ? <>Events{events.open.length > 0 && ` · ${events.open.length} offen`}</> : "Events · ?"}
+            <Chip done={!noProgress && !!events && events.open.length === 0} warn={!!events && events.endingSoon > 0}>
+              {!events ? "Events · ?" : noProgress ? `Events · ${events.running} ${events.running === 1 ? "läuft" : "laufen"}` : <>Events{events.open.length > 0 && ` · ${events.open.length} offen`}</>}
             </Chip>
           </button>
         ) : (
@@ -205,6 +251,13 @@ function TaskChips({
             <Chip done={false}>Events …</Chip>
           </span>
         ))}
+      {nextBanner && adapter?.bannerLabel && (
+        <Link to={`${detailPath}?tab=events`} onClick={() => haptic()} className="min-h-11 inline-flex items-center rounded-full active:opacity-70">
+          <Chip done={false} warn={endsSoon(nextBanner.end, now)}>
+            {adapter.bannerLabel} endet in {formatDuration(nextBanner.end!.getTime() - now)}
+          </Chip>
+        </Link>
+      )}
       {showChallenges &&
         (challenges.loading > 0 ? (
           <span className="min-h-11 inline-flex items-center opacity-50" aria-label="Herausforderungen werden geladen">
@@ -236,7 +289,7 @@ function TaskChips({
         <OpenEventsSheet
           open={sheet === "events"}
           onClose={close}
-          title={`${name} · Offene Events`}
+          title={`${name} · ${noProgress ? "Laufende" : "Offene"} Events`}
           events={events?.open ?? []}
           error={events ? undefined : (eq.error ?? undefined)}
           now={now}

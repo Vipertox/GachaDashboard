@@ -19,6 +19,10 @@ export function eventErrorText(e: ApiError): string {
     : `${ERROR_TEXT[e.kind]}: ${e.message}`;
 }
 
+/** Verstrichener Anteil eines Zeitraums. */
+const elapsed = (start: Date, end: Date, now: number) =>
+  Math.min(1, Math.max(0, (now - start.getTime()) / Math.max(1, end.getTime() - start.getTime())));
+
 const fmtDate = (d: Date) =>
   d.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -62,6 +66,10 @@ function EventRow({ e, now, accent, onOpen }: { e: GameEvent; now: number; accen
             height={6}
             mode="progress"
           />
+        )}
+        {/* Ohne Fortschritt (Petit Planet) zeigt der Balken die verstrichene Zeit */}
+        {!e.progress && e.status === "running" && e.start && e.end && (
+          <ProgressBar frac={elapsed(e.start, e.end, now)} accent={accent} height={4} mode="progress" />
         )}
         {(done || when || e.currency) && (
           <span className="flex items-center justify-between gap-3 text-xs">
@@ -200,8 +208,42 @@ function BannerRow({ b, now }: { b: Banner; now: number }) {
           </span>
         )}
       </div>
-      <BannerItems b={b} />
+      {b.items.length > 0 ? <BannerItems b={b} /> : <BannerImage b={b} />}
     </li>
+  );
+}
+
+const KIND_LABEL: Partial<Record<Banner["kind"], string>> = { outfit: "Outfit", furniture: "Möbel" };
+const TIER_LABEL: Record<number, string> = { 4: "Stellar", 5: "Miracle" };
+
+/** Banner ohne einzelne Items (Petit Planet): Bild der Ankündigung mit Art und Stufe. */
+function BannerImage({ b }: { b: Banner }) {
+  const tags = [KIND_LABEL[b.kind], b.rarity ? TIER_LABEL[b.rarity] : undefined].filter(Boolean);
+  return (
+    <div className="space-y-1.5">
+      {b.imageUrl && (
+        <img
+          src={b.imageUrl}
+          alt=""
+          loading="lazy"
+          className="w-full max-h-36 object-cover rounded-xl"
+          style={{ boxShadow: `inset 0 0 0 1px ${(b.rarity && RARITY_COLOR[b.rarity]) || "var(--border)"}` }}
+        />
+      )}
+      {tags.length > 0 && (
+        <div className="flex gap-1.5 text-xs">
+          {tags.map((t) => (
+            <span
+              key={t}
+              className="rounded-full px-2 min-h-6 inline-flex items-center"
+              style={{ background: "var(--surface-2)", boxShadow: t === TIER_LABEL[b.rarity ?? 0] ? `inset 0 0 0 1px ${RARITY_COLOR[b.rarity ?? 0]}` : undefined }}
+            >
+              {t}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -259,7 +301,7 @@ export function BannerSheet({ b, onClose }: { b: Banner | undefined; onClose: ()
 const fmtDay = (d: Date) => d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
 
 /** Eine Version zum Aufklappen; Versionen mit laufenden Bannern sind anfangs offen. */
-function BannerGroupBlock({ g, now }: { g: BannerGroup; now: number }) {
+function BannerGroupBlock({ g, now, label }: { g: BannerGroup; now: number; label?: string }) {
   const [open, setOpen] = useState(g.running);
   const firstStart = g.banners.map((b) => b.start?.getTime()).filter((t): t is number => t !== undefined).sort((a, b) => a - b)[0];
   const status = g.running ? "läuft" : firstStart !== undefined ? `ab ${fmtDay(new Date(firstStart))}` : "demnächst";
@@ -270,7 +312,7 @@ function BannerGroupBlock({ g, now }: { g: BannerGroup; now: number }) {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <span className="font-semibold">{g.version ? `Version ${g.version}` : "Ohne Version"}</span>
+        <span className="font-semibold">{g.version ? `Version ${g.version}` : (label ?? "Ohne Version")}</span>
         <span className="flex items-center gap-2 text-xs shrink-0" style={{ color: "var(--muted)" }}>
           {status} · {g.banners.length} Banner
           <span aria-hidden>{open ? "▴" : "▾"}</span>
@@ -287,11 +329,11 @@ function BannerGroupBlock({ g, now }: { g: BannerGroup; now: number }) {
   );
 }
 
-function BannerGroups({ groups, now }: { groups: BannerGroup[]; now: number }) {
+function BannerGroups({ groups, now, label }: { groups: BannerGroup[]; now: number; label?: string }) {
   return (
     <ul className="px-4 py-2 divide-y divide-[var(--border)]">
       {groups.map((g) => (
-        <BannerGroupBlock key={g.key} g={g} now={now} />
+        <BannerGroupBlock key={g.key} g={g} now={now} label={label} />
       ))}
     </ul>
   );
@@ -422,10 +464,16 @@ export function EventsSection({ profile, gameRef, accent }: { profile: Profile; 
                 Banner nicht verfügbar – {eventErrorText(bannersError)}
               </p>
             ) : (
-              <BannerGroups groups={bannerGroups} now={now} />
+              <BannerGroups groups={bannerGroups} now={now} label={adapter.bannerLabel} />
             )}
           </Card>
         </section>
+      )}
+      {adapter.moreUrl && (
+        <p className="text-sm">
+          <ExternalLink url={adapter.moreUrl.url}>{adapter.moreUrl.label} ↗</ExternalLink>
+          <span style={{ color: "var(--muted)" }}> · auch angekündigte Events, Codes und Omnidex-Listen</span>
+        </p>
       )}
       <EventSheet e={events.find((e) => e.id === openId)} onClose={() => setOpenId(undefined)} />
     </>

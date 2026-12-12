@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useApp } from "../../app/state";
 import { statusKey, useGameArt, useGameStatus, useNow } from "../../app/hooks";
@@ -13,6 +13,7 @@ import {
   ProgressBar,
   ResourceBar,
   Ring,
+  SeasonBlock,
   Skeleton,
   useCountUp,
   ValueText,
@@ -20,7 +21,8 @@ import {
 } from "../../components/ui";
 import { formatClock, formatCountdown, formatDuration, fraction, isFull, liveValue } from "../../lib/time";
 import { GAME_ACCENT, GAME_META, GAME_TERMS } from "../../model/games";
-import type { DetailSection, GameAccountRef, GameId, GameStatus, Profile, Resource } from "../../model/types";
+import { seasonFraction, seasonLabel } from "../../lib/season";
+import type { DetailSection, GameAccountRef, GameId, GameStatus, Neighbor, Profile, Resource } from "../../model/types";
 import { CHALLENGE_MODES } from "../../api/challenges";
 import { EVENT_ADAPTERS } from "../../api/events";
 import { Timeline } from "../timeline/Timeline";
@@ -28,7 +30,7 @@ import { ChallengeSummary, Challenges } from "./Challenges";
 import { EventsSection } from "./Events";
 import { Roster } from "./Roster";
 
-type Tab = "uebersicht" | "figuren" | "herausforderungen" | "zeitleiste";
+type Tab = "uebersicht" | "events" | "figuren" | "herausforderungen" | "zeitleiste";
 
 const TITLES: Record<DetailSection["kind"], string> = {
   daily: "Täglich",
@@ -153,14 +155,54 @@ function Head({
   gameName: string;
 }) {
   const p = s.primary;
+  const style = { ...artworkStyle(artworkKey, accent, 135, artworkUrl), border: "1px solid var(--border)" };
+  if (!p) {
+    // Ohne Ausdauer (Petit Planet): Stufe und Saison mit Restlaufzeit
+    return (
+      <div className="rounded-2xl p-4 space-y-3" style={style}>
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span className="truncate" style={{ color: "var(--muted)" }}>
+            {gameName} · {s.nickname}
+          </span>
+          {s.level && (
+            <span className="shrink-0 font-semibold">
+              {s.level.label} {s.level.value}
+            </span>
+          )}
+        </div>
+        {s.season ? (
+          <SeasonBlock season={s.season} now={now} accent={accent} large />
+        ) : (
+          <p className="text-sm" style={{ color: "var(--muted)" }}>
+            Saison nicht abrufbar
+          </p>
+        )}
+      </div>
+    );
+  }
+  return <ResourceHead s={s} p={p} now={now} accent={accent} style={style} gameName={gameName} />;
+}
+
+function ResourceHead({
+  s,
+  p,
+  now,
+  accent,
+  style,
+  gameName,
+}: {
+  s: GameStatus;
+  p: Resource;
+  now: number;
+  accent: string;
+  style: CSSProperties;
+  gameName: string;
+}) {
   const value = useCountUp(liveValue(p, now));
   // Reserve bzw. Waveplate Crystal gehören laut Konzept in den Kopf, nicht in einen Abschnitt.
   const extras = s.secondary.filter((r) => !s.sections.some((sec) => sec.resources.includes(r)));
   return (
-    <div
-      className="rounded-2xl p-4 space-y-3"
-      style={{ ...artworkStyle(artworkKey, accent, 135, artworkUrl), border: "1px solid var(--border)" }}
-    >
+    <div className="rounded-2xl p-4 space-y-3" style={style}>
       <div className="flex items-center gap-4">
         <Ring frac={fraction(p, now)} accent={accent}>
           <GameIcon iconKey={p.iconKey} size={44} label={p.label} />
@@ -200,9 +242,24 @@ function Head({
   );
 }
 
-/** Im Figuren-Tab bleibt die Hauptressource als eine Zeile sichtbar. */
+/** In den übrigen Tabs bleibt die Hauptressource als eine Zeile sichtbar, ohne sie die Saison. */
 function CompactHead({ s, now, accent }: { s: GameStatus; now: number; accent: string }) {
   const p = s.primary;
+  if (!p) {
+    if (!s.season) return null;
+    const left = s.season.end.getTime() - now;
+    return (
+      <div className="flex items-center gap-3 rounded-xl px-3 py-2" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+        <span className="text-sm truncate">{seasonLabel(s.season)}</span>
+        <div className="flex-1 min-w-8">
+          <ProgressBar frac={seasonFraction(s.season, now)} accent={accent} height={6} mode="progress" />
+        </div>
+        <span className="text-xs shrink-0" style={{ color: "var(--muted)" }}>
+          {left > 0 ? `noch ${formatDuration(left)}` : "beendet"}
+        </span>
+      </div>
+    );
+  }
   return (
     <div className="flex items-center gap-3 rounded-xl px-3 py-2" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
       <GameIcon iconKey={p.iconKey} size={24} label={p.label} />
@@ -233,10 +290,12 @@ function Body({ profile, gameRef }: { profile: Profile; gameRef: GameAccountRef 
 
   // Der Tab steht in der URL, damit der Zurück-Knopf unter Android wie erwartet funktioniert.
   const [params, setParams] = useSearchParams();
-  const tabList: [Tab, string][] = [
-    ["uebersicht", "Übersicht"],
-    ["figuren", GAME_TERMS[game].characters],
-  ];
+  const terms = GAME_TERMS[game];
+  const eventsTab = !!EVENT_ADAPTERS[game]?.noProgress;
+  const tabList: [Tab, string][] = [["uebersicht", "Übersicht"]];
+  // Ohne Live-Werte bestünde die Übersicht sonst fast nur aus Events, daher bei Petit Planet ein eigener Tab.
+  if (eventsTab) tabList.push(["events", "Events"]);
+  if (meta.hasCharacters && terms) tabList.push(["figuren", terms.characters]);
   if (CHALLENGE_MODES[game]) tabList.push(["herausforderungen", "Herausforderungen"]);
   if (EVENT_ADAPTERS[game] || CHALLENGE_MODES[game]) tabList.push(["zeitleiste", "Zeitleiste"]);
   const tab = tabList.find(([key]) => key === params.get("tab"))?.[0] ?? "uebersicht";
@@ -259,12 +318,21 @@ function Body({ profile, gameRef }: { profile: Profile; gameRef: GameAccountRef 
   );
 
   const s = q.data;
-  if (tab === "figuren") {
+  if (tab === "events") {
     return (
       <div className="space-y-4">
         {s && <CompactHead s={s} now={now} accent={accent} />}
         {tabs}
-        <Roster profile={profile} gameRef={gameRef} status={s} />
+        <EventsSection profile={profile} gameRef={gameRef} accent={accent} />
+      </div>
+    );
+  }
+  if (tab === "figuren" && terms) {
+    return (
+      <div className="space-y-4">
+        {s && <CompactHead s={s} now={now} accent={accent} />}
+        {tabs}
+        <Roster profile={profile} gameRef={gameRef} status={s} terms={terms} />
       </div>
     );
   }
@@ -307,15 +375,45 @@ function Body({ profile, gameRef }: { profile: Profile; gameRef: GameAccountRef 
         <Section key={sec.kind} s={sec} now={now} accent={accent} />
       ))}
       <ChallengeSummary profile={profile} gameRef={gameRef} onOpen={() => openTab("herausforderungen")} />
-      <EventsSection profile={profile} gameRef={gameRef} accent={accent} />
+      {!eventsTab && <EventsSection profile={profile} gameRef={gameRef} accent={accent} />}
       {s.sections.slice(summaryAt).map((sec) => (
         <Section key={sec.kind} s={sec} now={now} accent={accent} />
       ))}
+      {s.neighbors && s.neighbors.length > 0 && <Neighbors list={s.neighbors} />}
       <p className="text-xs text-center" style={{ color: "var(--muted)" }}>
         Stand vom {s.fetchedAt.toLocaleTimeString("de-DE")}
         {q.isError ? ` · ${ERROR_TEXT[q.error.kind]}` : ""}
       </p>
     </div>
+  );
+}
+
+/** Nachbarn auf dem Planeten (Petit Planet) mit ihrer Freundschaftsstufe, die höchste zuerst. */
+function Neighbors({ list }: { list: Neighbor[] }) {
+  const sorted = [...list].sort((a, b) => (b.level ?? 0) - (a.level ?? 0));
+  return (
+    <section className="space-y-3">
+      <h2 className="text-sm font-semibold uppercase tracking-wide" style={{ color: "var(--muted)" }}>
+        Nachbarn
+      </h2>
+      <Card>
+        <ul className="p-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {sorted.map((n) => (
+            <li key={n.id} className="flex items-center gap-2 min-w-0">
+              <GameIcon url={n.iconUrl} size={40} round label={n.name} />
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{n.name}</span>
+                {n.level !== undefined && (
+                  <span className="block text-xs" style={{ color: "var(--muted)" }}>
+                    Freundschaft {n.level}
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </section>
   );
 }
 

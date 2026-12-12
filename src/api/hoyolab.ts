@@ -92,6 +92,7 @@ export const GAME_BIZ: Partial<Record<GameId, string>> = {
   genshin: "hk4e_global",
   starrail: "hkrpg_global",
   zzz: "nap_global",
+  petit: "hyg_global",
 };
 
 export interface GameRole {

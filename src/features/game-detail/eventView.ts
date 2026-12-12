@@ -34,7 +34,7 @@ export function byTime(a: { start?: Date; end?: Date; status: string }, b: typeo
   return key(a) - key(b);
 }
 
-const KIND_ORDER: Record<BannerKind, number> = { character: 0, weapon: 1, other: 2 };
+const KIND_ORDER: Record<BannerKind, number> = { character: 0, weapon: 1, outfit: 2, furniture: 3, other: 4 };
 
 const upcomingLast = (b: Banner) => (b.status === "upcoming" ? 1 : 0);
 

@@ -1,4 +1,5 @@
 import { genshinAdapter } from "./genshin";
+import { petitAdapter } from "./petit";
 import { starrailAdapter } from "./starrail";
 import { wuwaAdapter } from "./wuwa";
 import { zzzAdapter } from "./zzz";
@@ -9,4 +10,5 @@ export const ADAPTERS: Record<GameId, GameAdapter> = {
   starrail: starrailAdapter,
   zzz: zzzAdapter,
   wuwa: wuwaAdapter,
+  petit: petitAdapter,
 };

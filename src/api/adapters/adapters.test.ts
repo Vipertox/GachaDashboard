@@ -42,13 +42,13 @@ describe("Genshin", () => {
   const s = parseGenshin(raw, acc("genshin"), now);
 
   it("rechnet Restzeit in fullAt um", () => {
-    expect(s.primary.fullAt?.getTime()).toBe(now.getTime() + 38400_000);
-    expect(s.primary.regenSeconds).toBe(480);
+    expect(s.primary!.fullAt?.getTime()).toBe(now.getTime() + 38400_000);
+    expect(s.primary!.regenSeconds).toBe(480);
   });
   it("zählt den Stand lokal weiter", () => {
-    expect(liveValue(s.primary, now.getTime())).toBe(120);
-    expect(liveValue(s.primary, now.getTime() + 480_000 * 5)).toBe(125);
-    expect(liveValue(s.primary, now.getTime() + 38400_000)).toBe(200);
+    expect(liveValue(s.primary!, now.getTime())).toBe(120);
+    expect(liveValue(s.primary!, now.getTime() + 480_000 * 5)).toBe(125);
+    expect(liveValue(s.primary!, now.getTime() + 38400_000)).toBe(200);
   });
   it("füllt Abschnitte", () => {
     expect(s.sections.map((x) => x.kind)).toEqual(["daily", "weekly", "running", "other"]);
@@ -77,7 +77,7 @@ describe("Star Rail", () => {
       acc("starrail"),
       now,
     );
-    expect(s.primary.regenSeconds).toBe(360);
+    expect(s.primary!.regenSeconds).toBe(360);
     expect(s.secondary[0].current).toBe(100);
     expect(s.sections.find((x) => x.kind === "weekly")?.flags[0].text).toBe("1 von 3 übrig");
   });
@@ -95,7 +95,7 @@ describe("ZZZ", () => {
       acc("zzz"),
       now,
     );
-    expect(s.primary.max).toBe(240);
+    expect(s.primary!.max).toBe(240);
     expect(s.sections[0].flags.map((f) => f.done)).toEqual([true, true]);
   });
 });
@@ -105,8 +105,8 @@ describe("Wuthering Waves", () => {
   it("nutzt EnergyRecoverTime als Zeitpunkt in ms", () => {
     const at = now.getTime() + 40 * 360_000;
     const s = parseWuwa({ Base: { ...base, EnergyRecoverTime: at }, BattlePass: { IsOpen: true, Level: 5, WeekExp: 10, WeekMaxExp: 100 } }, acc("wuwa"), now);
-    expect(s.primary.fullAt?.getTime()).toBe(at);
-    expect(liveValue(s.primary, now.getTime())).toBe(200);
+    expect(s.primary!.fullAt?.getTime()).toBe(at);
+    expect(liveValue(s.primary!, now.getTime())).toBe(200);
     expect(s.sections.map((x) => x.kind)).toEqual(["daily", "weekly"]);
     expect(s.secondary.map((r) => r.label)).toEqual(["Waveplate Crystal"]);
   });
@@ -145,8 +145,8 @@ describe("Wuthering Waves", () => {
   });
   it("0 bedeutet voll", () => {
     const s = parseWuwa({ Base: { ...base, Energy: 240, EnergyRecoverTime: 0 } }, acc("wuwa"), now);
-    expect(s.primary.fullAt).toBeUndefined();
-    expect(liveValue(s.primary, now.getTime())).toBe(240);
+    expect(s.primary!.fullAt).toBeUndefined();
+    expect(liveValue(s.primary!, now.getTime())).toBe(240);
   });
 });
 

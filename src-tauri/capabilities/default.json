@@ -18,7 +18,8 @@
         { "url": "https://genshin.hoyoverse.com/*" },
         { "url": "https://hsr.hoyoverse.com/*" },
         { "url": "https://wutheringwaves.kurogames.com/*" },
-        { "url": "https://www.hoyolab.com/*" }
+        { "url": "https://www.hoyolab.com/*" },
+        { "url": "https://gameta.gg/*" }
       ]
     },
     {
@@ -27,6 +28,8 @@
         { "url": "https://bbs-api-os.hoyolab.com/*" },
         { "url": "https://sg-act-nap-api.hoyolab.com/*" },
         { "url": "https://api-account-os.hoyolab.com/*" },
+        { "url": "https://sg-act-public-api.hoyolab.com/event/game_record_hyg/*" },
+        { "url": "https://sg-hyg-api.hoyoverse.com/common/*" },
         { "url": "https://pc-launcher-sdk-api.kurogame.net/*" },
         { "url": "https://wutheringwaves.fandom.com/api.php*" },
         { "url": "https://genshin-impact.fandom.com/api.php*" },

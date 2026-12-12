@@ -37,7 +37,7 @@ function char(part: Partial<Character>): Character {
 }
 
 describe("gearHints", () => {
-  const terms = GAME_TERMS.genshin;
+  const terms = GAME_TERMS.genshin!;
 
   it("meldet nichts bei vollständiger 4+1-Ausrüstung", () => {
     expect(gearHints(char({}), terms)).toEqual([]);
@@ -65,6 +65,6 @@ describe("gearHints", () => {
     expect(gearHints(char({ weapon: { name: "S", rarity: 4, level: 80, refinement: 5 } }), terms)).toContain(
       "Waffe unter Figurenstufe (80/90)",
     );
-    expect(gearHints(char({ weapon: undefined }), GAME_TERMS.zzz)).toContain("Keine W-Engine angelegt");
+    expect(gearHints(char({ weapon: undefined }), GAME_TERMS.zzz!)).toContain("Keine W-Engine angelegt");
   });
 });

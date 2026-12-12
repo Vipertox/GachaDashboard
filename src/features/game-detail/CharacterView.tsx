@@ -269,9 +269,8 @@ function Detail({ c, game, terms, accent }: { c: Character; game: GameId; terms:
   );
 }
 
-function Body({ profile, gameRef, id }: { profile: Profile; gameRef: GameAccountRef; id: string }) {
+function Body({ profile, gameRef, id, terms }: { profile: Profile; gameRef: GameAccountRef; id: string; terms: GameTerms }) {
   const navigate = useNavigate();
-  const terms = GAME_TERMS[gameRef.game];
   const roster = useRoster(profile, gameRef);
   const touchX = useRef<number | undefined>(undefined);
 
@@ -336,13 +335,15 @@ export function CharacterView() {
   const { game, uid, id } = useParams<{ game: GameId; uid: string; id: string }>();
   const { activeProfile } = useApp();
   const gameRef = activeProfile?.games.find((g) => g.game === game && g.uid === uid);
+  // Spiele ohne Figuren (Petit Planet) haben keine Begriffe und keine Figurenseite.
+  const terms = game ? GAME_TERMS[game] : undefined;
   return (
     <div className="space-y-2">
       <Link to={`/game/${game}/${uid}?tab=figuren`} className="inline-flex items-center min-h-11 text-indigo-400">
-        ← {game ? GAME_TERMS[game]?.characters ?? "Figuren" : "Figuren"}
+        ← {terms?.characters ?? "Figuren"}
       </Link>
-      {activeProfile && gameRef && id ? (
-        <Body profile={activeProfile} gameRef={gameRef} id={id} />
+      {activeProfile && gameRef && id && terms ? (
+        <Body profile={activeProfile} gameRef={gameRef} id={id} terms={terms} />
       ) : (
         <p>Figur nicht gefunden.</p>
       )}

@@ -7,6 +7,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     iconKey: "games/genshin",
     artworkKey: "artwork/genshin",
     accentColor: "genshin-500",
+    hasCharacters: true,
   },
   starrail: {
     game: "starrail",
@@ -14,6 +15,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     iconKey: "games/starrail",
     artworkKey: "artwork/starrail",
     accentColor: "starrail-500",
+    hasCharacters: true,
   },
   zzz: {
     game: "zzz",
@@ -21,6 +23,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     iconKey: "games/zzz",
     artworkKey: "artwork/zzz",
     accentColor: "zzz-500",
+    hasCharacters: true,
   },
   wuwa: {
     game: "wuwa",
@@ -28,6 +31,15 @@ export const GAME_META: Record<GameId, GameMeta> = {
     iconKey: "games/wuwa",
     artworkKey: "artwork/wuwa",
     accentColor: "wuwa-500",
+    hasCharacters: true,
+  },
+  petit: {
+    game: "petit",
+    name: "Petit Planet",
+    iconKey: "games/petit",
+    artworkKey: "artwork/petit",
+    accentColor: "petit-500",
+    hasCharacters: false,
   },
 };
 
@@ -37,10 +49,14 @@ export const GAME_ACCENT: Record<GameId, string> = {
   starrail: "#9a8cff",
   zzz: "#f2d53c",
   wuwa: "#4fd1c5",
+  petit: "#f39ac7",
 };
 
-/** Begriffe pro Spiel, siehe docs/Konzept.md, Abschnitt "Figurenübersicht". Das Datenmodell ist für alle Spiele gleich. */
-export const GAME_TERMS: Record<GameId, GameTerms> = {
+/**
+ * Begriffe pro Spiel, siehe docs/Konzept.md, Abschnitt "Figurenübersicht". Das Datenmodell ist für alle Spiele gleich.
+ * Spiele ohne Figuren (Petit Planet) fehlen.
+ */
+export const GAME_TERMS: Partial<Record<GameId, GameTerms>> = {
   genshin: {
     character: "Charakter",
     characters: "Charaktere",
