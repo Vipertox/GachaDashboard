@@ -20,7 +20,7 @@ Eine Codebasis für Android, Windows und den lokalen Browser.
 | Honkai: Star Rail | ✓ | ✓ | Memory of Chaos, Pure Fiction, Apocalyptic Shadow, Anomaly Arbitration | ✓ |
 | Zenless Zone Zero | ✓ | ✓, Details beim Antippen | Shiyu Defense, Deadly Assault, Threshold Simulation | ✓ |
 | Wuthering Waves | ✓, dazu Sammlung (Musikalben, Fahrzeug, Schatztruhen) und Konto (Union-Stufe, Weltstufe, aktive Tage) | Nur Anzahl der Resonatoren, die Kuro-Schnittstelle liefert keine Figurendaten | –, die Kuro-Schnittstelle liefert dazu keine Daten | Nur Banner, aus dem [Wuthering Waves Wiki](https://wutheringwaves.fandom.com) (CC BY-SA) |
-| Petit Planet | Keine Ausdauer: Restlaufzeit der Saison, täglicher Check-in, Konto (Planet-Stufe, aktive Tage, Planet, Galaxie), Omnidex je Kategorie und Nachbarn | –, das Spiel hat keine Figuren | –, das Spiel hat keine Endgame-Modi | Events und Starsea-Call-Banner (Outfits, Möbel) aus den Ankündigungen im Spiel, eigener Tab |
+| Petit Planet | Keine Ausdauer: Restlaufzeit der Saison, täglicher Check-in per Knopf im Kartenkopf, Konto (Planet-Stufe, aktive Tage, Planet, Galaxie), Omnidex je Kategorie und Nachbarn | –, das Spiel hat keine Figuren | –, das Spiel hat keine Endgame-Modi | Events und Starsea-Call-Banner (Outfits, Möbel) aus den Ankündigungen im Spiel, eigener Tab |
 
 ## Stack
 

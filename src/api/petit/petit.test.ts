@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CHECK_IN_PAGE, parseCheckIn, parsePetit } from "../adapters/petit";
+import { parsePetit } from "../adapters/petit";
+import { CHECK_IN_PAGE, parseCheckIn, signNeedsPage } from "./checkIn";
 import { mergeVersionFacts } from "../versions";
 import { annText, eventName, parsePetitAnnouncements, seasonFacts } from "./announcements";
 
@@ -226,5 +227,14 @@ describe("Täglicher Check-in", () => {
     expect(daily.kind).toBe("daily");
     expect(daily.flags).toEqual([{ label: "Täglicher Check-in", done: false, text: "heute offen" }]);
     expect(daily.tasks).toEqual([]);
+  });
+});
+
+describe("Check-in einsammeln", () => {
+  it("erkennt, wenn HoYoLAB eine Bestätigung verlangt", () => {
+    expect(signNeedsPage({ code: "ok", risk_code: 0, gt: "", challenge: "", success: 0, is_risk: false })).toBe(false);
+    expect(signNeedsPage({ is_risk: true })).toBe(true);
+    expect(signNeedsPage({ gt_result: { is_risk: true } })).toBe(true);
+    expect(signNeedsPage(null)).toBe(false);
   });
 });

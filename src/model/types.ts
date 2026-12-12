@@ -338,6 +338,8 @@ export interface Account {
 export interface GameAdapter {
   game: GameId;
   fetchStatus(account: Account, signal?: AbortSignal): Promise<GameStatus>;
+  /** Täglichen Check-in einsammeln (Petit Planet), auf Tipp im Kartenkopf. */
+  claimCheckIn?(account: Account, signal?: AbortSignal): Promise<void>;
 }
 
 export interface GameAccountRef {

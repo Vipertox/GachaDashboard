@@ -5,6 +5,7 @@ import { optStr } from "../characters/util";
 import { fmtNum, unixDate } from "../challenges/util";
 import { hoyoGet, uidParams } from "../hoyolab";
 import { fetchPetitAnnouncements } from "../petit/announcements";
+import { claimCheckIn, fetchCheckIn } from "../petit/checkIn";
 import type { CheckIn, GameAdapter, GameStatus, Neighbor, Season } from "../../model/types";
 
 /** Planet-Karte von HoYoLAB ("My Planet Card"), Parameter `uid` und `region`. */
@@ -33,21 +34,6 @@ const roleSchema = z.object({
   cumulative_login_days: optNum,
   register_time: optNum,
 });
-
-/**
- * Täglicher Check-in auf HoYoLAB, gefunden im Skript der Check-in-Seite. Ohne `x-rpc-signgame`
- * antwortet der Endpunkt mit retcode -500001. Die App liest nur den Status, sie checkt nicht ein.
- */
-const CHECK_IN_ACT = "e202611201450041";
-const CHECK_IN_INFO = `https://sg-act-public-api.hoyolab.com/event/luna/hyg/os/info?act_id=${CHECK_IN_ACT}`;
-export const CHECK_IN_PAGE = `https://act.hoyolab.com/planet/mx-community/signin/index.html?act_id=${CHECK_IN_ACT}`;
-
-const checkInSchema = z.object({ is_sign: z.boolean(), total_sign_day: optNum });
-
-export function parseCheckIn(data: unknown): CheckIn {
-  const d = parseOrThrow(checkInSchema, data);
-  return { done: d.is_sign, days: d.total_sign_day, url: CHECK_IN_PAGE };
-}
 
 /** Die Kategorien kommen nur mit chinesischen Namen (动物, 植物 …), die Nummer ist fest. */
 export const CODEX_CATEGORIES: Record<number, string> = {
@@ -138,8 +124,9 @@ export const petitAdapter: GameAdapter = {
         hoyoGet(`${BASE}/index?${qs}`, creds, signal),
         hoyoGet(`${BASE}/role/basicInfo?${qs}`, creds, signal),
         optional(fetchPetitAnnouncements(signal)),
-        optional(hoyoGet(`${CHECK_IN_INFO}&lang=de-de`, creds, signal, { "x-rpc-signgame": "hyg" }).then(parseCheckIn)),
+        optional(fetchCheckIn(creds, signal)),
       ]);
       return parsePetit(index, role, account, ann?.season, new Date(), checkIn);
     }),
+  claimCheckIn: (account, signal) => fetchWithCredentials(account, (creds) => claimCheckIn(creds, signal)),
 };

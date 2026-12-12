@@ -62,8 +62,9 @@ export function hoyoPost(
   creds: HoyoCredentials,
   body: Record<string, unknown>,
   signal?: AbortSignal,
+  extra?: Record<string, string>,
 ): Promise<unknown> {
-  return hoyoRequest(url, creds, body, signal);
+  return hoyoRequest(url, creds, body, signal, extra);
 }
 
 async function hoyoRequest(
