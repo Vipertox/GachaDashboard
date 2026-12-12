@@ -21,6 +21,8 @@ Grundsätze:
 - Gespeichert werden nur Anmeldedaten und Profil-Einstellungen. Alle Spieldaten werden zur Laufzeit geladen und nur im Arbeitsspeicher gehalten.
 - Rein private App: kein eigener Server, kein Hosting, keine Veröffentlichung im Store. Die App spricht direkt mit den Schnittstellen der Anbieter.
 
+Geplant ist als fünftes Spiel Petit Planet, eine Lebenssimulation ohne Ausdauer und Figuren, siehe "Petit Planet".
+
 Nicht in Version 1: Gacha-Historie und Pity-Zähler, Push-Benachrichtigungen, automatischer Check-in. Sie sind als spätere Ausbaustufen vorgesehen.
 
 ## Datenquellen pro Spiel
@@ -33,6 +35,7 @@ Die drei Hoyoverse-Spiele liefern alle Ressourcen live über HoYoLAB. Wuthering 
 | Honkai: Star Rail | Trailblaze Power (300), Reserve (2400) | Daily Training, Echo of War, Assignments | `bbs-api-os.hoyolab.com/game_record/hkrpg/api/note` | HoYoLAB-Cookie + DS-Header |
 | Zenless Zone Zero | Battery Charge (240) | Engagement, Scratch Card, Video Store | `sg-act-nap-api.hoyolab.com/event/game_record_zzz/api/zzz/note` | HoYoLAB-Cookie + DS-Header |
 | Wuthering Waves | Waveplates (240), Waveplate Crystal (480) | Tagesaktivität, Wochenboss, Pioneer Podcast | `pc-launcher-sdk-api.kurogame.net/game/queryRole` | Kuro-`oauthCode` im Body |
+| Petit Planet (geplant) | Keine, stattdessen Restlaufzeit der Saison | Planet-Stufe, Omnidex, Nachbarn | `sg-act-public-api.hoyolab.com/event/game_record_hyg/api/hyg/index`, siehe "Petit Planet" | HoYoLAB-Cookie |
 
 Vorgeschaltet ist ein Aufruf von `api-account-os.hoyolab.com/account/binding/api/getUserGameRolesByCookie`. Er liefert für das angemeldete HoYoLAB-Konto alle verknüpften Spielkonten mit UID und Server. Die App zeigt danach automatisch nur die Spiele an, die der Nutzer tatsächlich spielt.
 
@@ -78,7 +81,7 @@ In der App nutzt die API-Schicht das HTTP-Plugin von Tauri, im Browser den lokal
 Jedes Spiel wird über einen Adapter auf denselben Typ abgebildet. Die Oberfläche kennt nur diesen Typ und muss für ein neues Spiel nicht angepasst werden.
 
 ```typescript
-type GameId = "genshin" | "starrail" | "zzz" | "wuwa";
+type GameId = "genshin" | "starrail" | "zzz" | "wuwa"; // geplant: "petit"
 
 interface Resource {
   label: string;          // "Original Resin"
@@ -97,7 +100,7 @@ interface GameStatus {
   game: GameId;
   uid: string;
   nickname: string;
-  primary: Resource;      // die große Anzeige auf der Karte
+  primary: Resource;      // die große Anzeige auf der Karte; für Petit Planet optional geplant
   secondary: Resource[];  // Reserve, Realm Currency usw.
   tasks: Task[];
   fetchedAt: Date;
@@ -557,6 +560,7 @@ Jedes Hoyoverse-Spiel hat einen Event-Kalender in der Battle Chronicle, mit ders
 | Honkai: Star Rail | `GET …/hkrpg/api/get_act_calender?server=&role_id=` | `act_list[]` mit `name`, `panel_desc`, `act_type`, `act_status`, `time_info.start_ts/end_ts`, `current_progress`/`total_progress`, `all_finished`, `reward_list` | `avatar_card_pool_list`, `equip_card_pool_list` mit `name`, `avatar_list`, `equip_list` |
 | Zenless Zone Zero | `GET …/zzz/activity_calendar?uid=&region=` und `GET …/zzz/gacha_calendar?uid=&region=` | `activity_list[]` mit `name`, `state`, `start_ts`/`end_ts` und Polychrome aus `monochrome_got_cnt`/`monochrome_cnt`. Keine Beschreibung, keine Belohnungen | `avatar_gacha_schedule_list`, `weapon_gacha_schedule_list` mit `gacha_type`, `avatar_list`, `weapon_list` |
 | Wuthering Waves | Fandom-Wiki, siehe unten | Keine Quelle, der Abschnitt entfällt | Unterseiten der Kategorie `Convene` im Wiki |
+| Petit Planet (geplant) | Ankündigungen im Spiel, ohne Anmeldung, siehe "Petit Planet" | Ankündigungen vom Typ „Event“ mit Laufzeit, ohne Fortschritt und Belohnungen | Ankündigungen „Limited-Time Starsea Call“ für Outfits und Möbel |
 
 Die Endgame-Modi im Kalender (`fixed_act_list` bzw. `challenge_list`) werden nicht übernommen, sie stehen schon unter Herausforderungen. Star Rail liefert als Banner-Namen oft nur "Sprung" oder nichts. Die App nennt die Banner dann nach ihrer Liste "Charakter-Aktionssprung" bzw. "Lichtkegel-Aktionssprung". Bei ZZZ dürfen die Banner fehlen: Schlägt `gacha_calendar` fehl, erscheinen nur die Events. Alle Zeiten kommen als Unix-Sekunden. Abgelaufene Einträge werden ausgefiltert.
 
@@ -750,6 +754,7 @@ gachacountdown.online hat keine Schnittstelle. Die Werte (aktuelle und nächste 
 | --- | --- | --- | --- |
 | 1 | Ankündigungen im Spiel, `getAnnList` auf `sg-hk4e-api.hoyoverse.com` bzw. `sg-hkrpg-api.hoyoverse.com`, Region Asien | Genshin, Star Rail | Ohne Anmeldung. Aktuelle Version aus "Version X.Y … Update Details". Sie läuft bis kurz nach dem nächsten Update (Genshin 06:00, Star Rail 07:00 UTC+8), Ende ist der nächstgelegene Wartungsbeginn. Das gleicht auch aus, dass die Schnittstelle die Zeiten gelegentlich um 7 Stunden verschoben liefert (00:00 statt 07:00), obwohl sie immer `timezone: 8` meldet. Eine höhere Version in einem Titel ("Version 4.7 Store Update") ist die nächste. Zeiten in `data.timezone` |
 | 1 | News-JSON der offiziellen Website, `hw-media-cdn-mingchao.kurogame.com/…/G152/en/ArticleMenu.json` | Wuthering Waves | Aktuelle Version und Beginn aus den neuesten "Patch Notes". Nächste Version aus jüngeren Titeln mit höherer Nummer, Ende in dieser Rangfolge: "Maintenance Time" aus der "Update Maintenance Notice" der nächsten Version, der Tag aus "Scheduled for Release on …" um 04:00 UTC+8, sonst der nächste Wartungsbeginn nach dem Ende von "Convene: Phase Ⅱ" (`article/<id>.json`) |
+| 1 | Ankündigungen im Spiel, `getAnnList` auf `sg-hyg-api.hoyoverse.com`, Region `prod_official_asia` | Petit Planet (geplant) | Ohne Anmeldung. Saisonname und Ende aus der Ankündigung zum Travel Pass, siehe "Petit Planet" |
 | 2 | Banner-Kalender von HoYoLAB (mit Konto, dieselbe Abfrage wie Events) | Genshin, Star Rail, ZZZ | Version der laufenden Banner. Ende ist der nächste Wartungsbeginn nach dem spätesten Bannerende dieser Version (ZZZ: Banner bis 14:59 Serverzeit, Wartung am nächsten Morgen). Für ZZZ die einzige offizielle Quelle, eine öffentliche Ankündigungs-Schnittstelle gibt es dort nicht |
 | 3 | Fandom-Wiki, Seiten `Version/X.Y` (Infobox `date` bzw. `release_date`, `next`) | alle | Füllt Lücken. Aktuell ist die höchste Version mit Datum in der Vergangenheit, der Tag der folgenden Seite ist das Ende. Eine Uhrzeit im Wiki (WuWa: Freigabe nach der Wartung) wird ignoriert, es gilt der Wartungsbeginn |
 
@@ -786,6 +791,113 @@ Gezählt wird bis zum Beginn der Update-Wartung, nicht bis zur Freigabe. Laut de
 **Laden**
 
 `["versions", game]` lädt offizielle Quelle und Wiki parallel, eine Stunde frisch. Fällt nur eine Quelle aus, reicht die andere. Erst wenn beide scheitern, zeigt die Karte einen Fehler. Die Hosts stehen in der Freigabeliste des Proxys und in den Tauri-Capabilities.
+
+## Petit Planet
+
+HoYoverse hat Petit Planet am 4. Dezember 2026 für iOS, Android, PC und den Epic Games Store veröffentlicht. Es ist eine gemütliche Lebenssimulation, kein Kampfspiel:
+
+- **Eigener Planet:** Hausbau, Einrichtung, Landwirtschaft
+- **Starsea:** Inseln zum Erkunden. **Galactic Bazaar:** Treffpunkt mit Freunden (bis 75) und Fremden
+- **Sammeln:** Kochen, Angeln, Insekten fangen, Fortschritt im Kompendium *Omnidex*
+- **Gacha *Starsea Call*:** nur kosmetisch (Outfits und Möbel), keine Figuren
+- **Saisons statt Versionen:** die erste ist *Season of Snowfall* (S1), 10. Dezember 2026, 23:00 bis 21. Februar 2027, 22:59 deutscher Zeit
+
+Das Modell der App ist auf Kampfspiele mit Ausdauer, Figuren und Endgame-Modi ausgelegt. Dieser Abschnitt legt fest, was jedes Feature für Petit Planet bedeutet. Petit Planet ist noch nicht umgesetzt, siehe "Umsetzungsplan".
+
+### Datenquellen
+
+Geprüft am 12. Dezember 2026, ohne Anmeldung: öffentliche Endpunkte direkt aufgerufen, dazu die Petit-Planet-Seite von HoYoLAB und ihr Skript ausgewertet. Ein Aufruf ohne Cookie unterscheidet vorhandene Endpunkte (`retcode -100` bzw. `10001`, „Please login“) von fehlenden (HTTP 404).
+
+| Quelle | Endpunkt | Anmeldung | Liefert |
+| --- | --- | --- | --- |
+| HoYoPlay-Launcher | `sg-hyp-api.hoyoverse.com/hyp/hyp-connect/api/getGames?launcher_id=VYTpXlbWo8` | nein | `game_biz` **`hyg_global`**, Spiel-ID `viiywh5G2H` |
+| HoYoLAB „My Planet Card“ | `sg-act-public-api.hoyolab.com/event/game_record_hyg/api/hyg/index` | HoYoLAB-Cookie | Planet-Karte. Laut den Beschriftungen der Seite: Planet-Stufe, aktive Tage, Bewohner, Häuser, Bäume, Galaxie, Omnidex mit gesammelt, gesamt und Punkten in 6 Kategorien |
+| | `…/api/hyg/npc/basic` | HoYoLAB-Cookie | Nachbarn (Feld `nap_list`) mit Fortschritt |
+| | `…/api/hyg/role/basicInfo` | HoYoLAB-Cookie | Spielfigur mit Name und Stufe |
+| | `…/api/hyg/background` (POST) | HoYoLAB-Cookie | Setzt nur den Kartenhintergrund, für die App ohne Nutzen |
+| Echtzeit-Notizen | `…/api/hyg/note`, `bbs-api-os.hoyolab.com/game_record/hyg/…` | – | **Gibt es nicht** (HTTP 404). Also keine Ausdauer, keine Timer, keine Tagesaufgaben |
+| Ankündigungen | `sg-hyg-api.hoyoverse.com/common/hyg_global/announcement/api/getAnnList` und `getAnnContent`, `region=prod_official_asia`, `game=hyg` | nein | Saison mit Travel-Pass-Laufzeit, Events und Starsea-Call-Banner mit Beginn und Ende, Text mit genauen Zeiten (`timezone` 8). Andere Regionen liefern eine leere Liste |
+| Täglicher Check-in | Seite `act.hoyolab.com/planet/mx-community/signin/` | HoYoLAB-Cookie | Check-in-Status. Der Endpunkt dahinter ist noch nicht ausgelesen |
+| [gameta.gg](https://gameta.gg/petit-planet/) | – | – | Fan-Seite ohne Schnittstelle: Events (auch angekündigte ohne Datum), Banner, Codes, Omnidex-Listen, Greenmarket-Preise. Die App verlinkt sie nur und liest sie nicht aus |
+
+Die Feldnamen der Antworten von `index`, `npc/basic` und `role/basicInfo` stehen nicht im Skript der HoYoLAB-Seite. Sie werden bei der Umsetzung mit einem angemeldeten Aufruf ermittelt und hier als Tabelle "Verfügbare Daten" nachgetragen, wie bei Wuthering Waves. Ebenso die Namen der sechs Omnidex-Kategorien, die die Seite nur durchnummeriert (`category_1` bis `category_6`).
+
+### Abbildung auf die bestehenden Features
+
+| Feature | Petit Planet | Quelle |
+| --- | --- | --- |
+| Profile und Anmeldung | Gleiches HoYoLAB-Login, `GAME_BIZ.petit = "hyg_global"`. `pickRoles` findet das Konto ohne weitere Änderung | Konten-Endpunkt |
+| Dashboard-Karte | Restlaufzeit der Saison statt Ausdauer, Chips für Events, Bannerende, Omnidex und Check-in | Ankündigungen, Planet-Karte |
+| Detailseite, Übersicht | Laufend (Saison), Konto (Planet-Stufe, aktive Tage, Bewohner, Häuser, Bäume, Galaxie), Sammlung (Omnidex je Kategorie), Nachbarn | Planet-Karte |
+| Detailseite, Events | Laufende Events, Starsea-Call-Banner, angekündigte Events als Verweis auf gameta.gg | Ankündigungen |
+| Detailseite, Figuren | Entfällt, das Spiel hat keine Figuren | – |
+| Detailseite, Herausforderungen | Entfällt, es gibt keine Endgame-Modi | – |
+| Zeitleiste | Events, Banner und die Saison als eigener Balken | Ankündigungen |
+| Countdown | Saisonname statt Versionsnummer, Ende der Saison | Ankündigungen |
+
+### Prototypen
+
+Die [Design-Leinwand](https://claude.ai/artifact/8rDTQraroQVSLSNPswHDHV) zeigt vier Bildschirme im dunklen Design, durch Antippen verknüpft. Laufzeiten von Saison, Events und Bannern sind echt (aus den Ankündigungen, auf deutsche Zeit umgerechnet), die Werte der Planet-Karte und die Kategorienamen sind Beispielwerte. Gestrichelte Flächen sind Platzhalter für Spiel- und Figurenbilder.
+
+<p>
+  <img src="images/petit-dashboard.jpg" width="240" alt="Prototyp Dashboard: Genshin-Karte mit Resin und Petit-Planet-Karte mit Restlaufzeit der Season of Snowfall und Chips für Events, Starsea Call, Omnidex und Check-in">
+  <img src="images/petit-uebersicht.jpg" width="240" alt="Prototyp Petit-Planet-Detailseite, Tab Übersicht: Saison, Kontowerte, Omnidex nach Kategorien und Nachbarn mit Fortschritt">
+</p>
+<p>
+  <img src="images/petit-events.jpg" width="240" alt="Prototyp Petit-Planet-Detailseite, Tab Events: laufende Events mit Restzeit, Starsea-Call-Banner für Outfits und Möbel, angekündigte Events und Link zu gameta.gg">
+  <img src="images/petit-countdown.jpg" width="240" alt="Prototyp Countdown: Petit Planet mit Season of Snowfall, nächste Saison noch nicht angekündigt, Countdown in Tagen, Stunden, Minuten und Sekunden">
+</p>
+
+### Dashboard-Karte
+
+Petit Planet hat keine Ausdauer, die überläuft. `GameStatus.primary` wird deshalb optional. Ohne `primary` zeigt die Karte groß die Restlaufzeit der laufenden Saison mit einem Balken für die verstrichene Zeit und darunter das Saisonende. Das betrifft `GameCard`, `taskSummary` und alle Stellen, die `primary` lesen.
+
+Chips unter dem Balken:
+
+- **Events · 4 laufen:** wie bei den anderen Spielen aus dem Event-Kalender, hier aus den Ankündigungen. Die Ankündigungen kennen keinen Fortschritt, gezählt werden laufende statt offene Events.
+- **Starsea Call endet in 23 T:** das nächste Bannerende, in der Warnfarbe ab drei Tagen vor Ende (`endingSoon`).
+- **Omnidex · 38 %:** gesammelt durch gesamt aus der Planet-Karte.
+- **Check-in heute offen:** nur, wenn sich der Status des Check-ins abfragen lässt. Ein automatischer Check-in bleibt wie bisher außen vor.
+
+Ein Tipp auf die Planet-Stufe im Kopf oder auf Saison und Balken öffnet die Detailseite.
+
+### Detailseite
+
+- **Tabs:** Übersicht, Events, Zeitleiste. Figuren und Herausforderungen erscheinen nicht. Dafür bekommt `GameMeta` ein Kennzeichen `hasCharacters`, und `GAME_TERMS` wird `Partial`, statt Platzhalterbegriffe einzutragen.
+- **Laufend:** Saison mit Balken, Zeitraum und Travel Pass.
+- **Konto:** Kennwerte als `Fact` in einem Raster aus drei Spalten, wie der Abschnitt `account` von Wuthering Waves.
+- **Sammlung · Omnidex:** Summe oben rechts, je Kategorie eine Zeile mit Stand und Balken (`Task`). Ein Tipp öffnet die passende Liste auf gameta.gg, z. B. `gameta.gg/petit-planet/fish/`. Darunter die Omnidex-Punkte.
+- **Nachbarn:** neuer Abschnitt mit Bild, Name und Fortschritt je Nachbar aus `npc/basic`. Die Art der Fortschrittszahl (Andenken, Freundschaft) steht erst mit den Feldnamen fest.
+- **Events:** Die Events bekommen einen eigenen Tab statt eines Abschnitts unter der Übersicht, weil die Übersicht ohne Live-Werte sonst nur aus Events bestünde. Oben die laufenden Events mit Balken für die verstrichene Zeit, Restzeit (Warnfarbe ab drei Tagen) und Zeitraum. Darunter die Banner von Starsea Call mit Art (Outfit oder Möbel), Stufe (Stellar, Miracle) und Ende. Dann **Angekündigt** mit den Namen der kommenden Events ohne Datum und der Link **Mehr auf gameta.gg**.
+
+### Events, Banner und Zeitleiste
+
+- `EVENT_ADAPTERS.petit` liest die Ankündigungen. Typ 6 („Event“) enthält Events und Banner. Banner sind die Ankündigungen mit dem Titelanfang „Limited-Time Starsea Call“. Laufzeiten stehen in `start_time` und `end_time` (UTC+8). Der Beginn „After launch on …“ im Text ist der Tag des Starts, daher gilt `start_time`.
+- Ankündigungen ohne Spielinhalt fallen weg: Community-Aufrufe, Regeln, FAQ, Social Media, Tools. Erkennbar sind sie an Typ 5 („Game“) oder an Laufzeiten von mehr als einem Jahr. Die Liste der Ausschlüsse wird bei der Umsetzung an echten Ankündigungen festgelegt.
+- Neue Bannerart `"outfit"` und `"furniture"`, einsortiert nach Charakter und Waffe. Die Stufe (Stellar, Miracle) nennen die Ankündigungen nicht wörtlich. Nach bisherigem Stand folgt sie aus der Währung im Text: Sea Whistle für Stellar, Curio Sea Whistle für Miracle. Sie steht in `BannerItem.rarity` als 4 bzw. 5 und färbt den Rahmen wie bei den anderen Spielen. Die Zuordnung wird bei der Umsetzung geprüft.
+- Die Ankündigungen nennen keine einzelnen Items. Das Banner zeigt statt Item-Bildern das Banner-Bild der Ankündigung (`banner`).
+- Die Saison ist ein eigener Balken in der Zeitleiste, wie die Perioden der Herausforderungen. Ihr Zeitraum kommt aus der Ankündigung zum Travel Pass („Travel Pass Active Period“).
+- Event-Währung (`currency`) entfällt, die Ankündigungen nennen keine Mengen.
+
+### Countdown
+
+- `VERSION_GAMES` und `OFFICIAL` bekommen `petit` mit den Ankündigungen als Quelle (Rang 1). Ein Wiki als Ersatz gibt es noch nicht.
+- Angezeigt wird der Saisonname mit Nummer („Aktuell · S1, Season of Snowfall“). `VersionInfo` bekommt dafür optionale Felder `currentLabel` und `nextLabel`. Ist die nächste Saison noch nicht angekündigt, steht dort „noch nicht angekündigt“ statt einer geschätzten Nummer.
+- Das Saisonende ist das Ende der „Travel Pass Active Period“, nicht ein Wartungsbeginn. Die übliche Länge einer Saison ist noch nicht bekannt. `VERSION_DAYS` wird je Spiel einstellbar, der Startwert für Petit Planet folgt nach zwei Saisons.
+
+### Gestaltung, Proxy und Bilder
+
+- `GAME_META.petit`: Name „Petit Planet“, Icon- und Artwork-Schlüssel, Akzentfarbe Pastell-Rosa `#f39ac7` als Tailwind-Token `petit-500`
+- Bilder werden wie bei den anderen Spielen nicht eingecheckt, `src/assets/README.md` wird ergänzt
+- Neue Hosts in `ALLOWED_HOSTS` und den Tauri-Capabilities: `sg-act-public-api.hoyolab.com`, `sg-hyg-api.hoyoverse.com`
+
+### Offene Punkte
+
+- Feldnamen von `index`, `npc/basic` und `role/basicInfo` und die Namen der Omnidex-Kategorien mit einem angemeldeten Aufruf ermitteln
+- Endpunkt für den Status des täglichen Check-ins finden. Ohne ihn entfällt der Chip
+- Regeln für Ankündigungen ohne Spielinhalt an echten Daten festlegen
+
+Quellen: [GachaGo](https://gachago.com/en/news/petit-planet-launch-out-now), [Icy Veins](https://www.icy-veins.com/gacha/news/how-to-get-started-in-hoyoverses-new-cozy-life-sim-petit-planet/), [Wikipedia](https://en.wikipedia.org/wiki/Petit_Planet), [gameta.gg](https://gameta.gg/petit-planet/), Ankündigungen im Spiel.
 
 ## Visuelle Gestaltung
 
@@ -1068,3 +1180,8 @@ Die Umsetzung beginnt im Browser mit einem Spiel und wird dann schrittweise auf 
 - [x] Builds über GitHub Actions mit `tauri-action` automatisieren, damit lokal kein Android SDK nötig ist
 - [x] Signierte APK im Release (`apksigner` im Release-Workflow, Schlüssel als Secrets im Environment `release`)
 - [ ] Signierte APK auf einem Gerät installieren und prüfen
+- [ ] Petit Planet, Grundgerüst: `GameId`, `GAME_META`, Farbe, `GAME_BIZ`, `hasCharacters`, `GAME_TERMS` optional, Kontoerkennung, neue Hosts
+- [ ] Petit Planet, Events und Banner aus den Ankündigungen, Bannerarten Outfit und Möbel, Saison in der Zeitleiste
+- [ ] Petit Planet, Countdown mit Saisonnamen
+- [ ] Petit Planet, Planet-Karte: Feldnamen ermitteln, Adapter, optionale Hauptressource und Saison-Anzeige auf der Dashboard-Karte, Abschnitte Konto, Sammlung und Nachbarn
+- [ ] Petit Planet, README-Tabelle und Konzept nachziehen
