@@ -30,6 +30,7 @@
         { "url": "https://sg-act-nap-api.hoyolab.com/*" },
         { "url": "https://api-account-os.hoyolab.com/*" },
         { "url": "https://sg-act-public-api.hoyolab.com/event/game_record_hyg/*" },
+        { "url": "https://sg-act-public-api.hoyolab.com/event/luna/hyg/*" },
         { "url": "https://sg-hyg-api.hoyoverse.com/common/*" },
         { "url": "https://pc-launcher-sdk-api.kurogame.net/*" },
         { "url": "https://wutheringwaves.fandom.com/api.php*" },
