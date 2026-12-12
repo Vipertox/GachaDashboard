@@ -66,18 +66,23 @@ const YEAR_MS = 365 * 86_400_000;
 /** Aufrufe zum Mitmachen in der Community, Regeln und Hinweise: kein Spielinhalt. */
 const NOT_IN_GAME = /discord|hoyolab|social media|creation event|share|check-in|community|guideline|faq|\btool\b|recommended devices|fair play/i;
 
-/** HTML der Ankündigung als Text mit Absätzen. */
+const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+
+/**
+ * HTML der Ankündigung als Text mit Absätzen. Nur zum Durchsuchen und für React-Text, nie als HTML ausgegeben.
+ * Tags fallen weg, bis keine mehr übrig sind (auch verschachtelte wie `<scr<b>ipt>`); Entities werden in einem
+ * Durchgang ersetzt, damit `&amp;lt;` zu `&lt;` wird und nicht zu `<`.
+ */
 export function annText(html: string | null | undefined): string {
-  return (html ?? "")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|li|h\d)>/gi, "\n")
-    .replace(/<[^<>]*>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+  let text = (html ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|h\d)>/gi, "\n");
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(/<[^<>]*>/g, "");
+  } while (text !== prev);
+  return text
+    .replace(/[<>]/g, "")
+    .replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, e: string) => ENTITIES[e])
     .replace(/[ \t]+/g, " ")
     .replace(/\n\s*\n+/g, "\n")
     .trim();

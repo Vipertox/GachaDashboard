@@ -238,3 +238,10 @@ describe("Check-in einsammeln", () => {
     expect(signNeedsPage(null)).toBe(false);
   });
 });
+
+describe("annText", () => {
+  it("entfernt auch verschachtelte Tags und dekodiert Entities nur einmal", () => {
+    expect(annText("<p>A &amp;lt;b&amp;gt; B</p><scr<b>ipt>x")).toBe("A &lt;b&gt; B\nx");
+    expect(annText("Tom&nbsp;&amp;&nbsp;Jerry<br>Zeile")).toBe("Tom & Jerry\nZeile");
+  });
+});
