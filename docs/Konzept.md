@@ -940,11 +940,11 @@ Star Rail antwortet auch unter `/event/luna/os/` ohne Header; die App nimmt wie 
 
 ### Umsetzung
 
-- `src/api/petit/checkIn.ts` wird zu `src/api/checkIn.ts` mit einer Tabelle je Spiel (Pfad, `act_id`, Header, Seite). `fetchCheckIn(game, creds)` und `claimCheckIn(game, creds)` nehmen das Spiel als Parameter, Petit Planet nutzt dieselben Funktionen.
+- `src/api/checkIn.ts` (vorher `src/api/petit/checkIn.ts`) mit der Tabelle `CHECK_IN` je Spiel (Pfad, `act_id`, Header, Seite). `fetchCheckIn(game, creds)`, `optionalCheckIn` und `claimCheckIn(game, creds)` nehmen das Spiel als Parameter, Petit Planet nutzt dieselben Funktionen. `withCheckIn(status, checkIn)` setzt `GameStatus.checkIn` und trägt den Check-in in den Abschnitt Täglich ein.
 - Die Adapter von Genshin, Star Rail und ZZZ laden den Status parallel zur Echtzeit-Notiz und setzen `GameStatus.checkIn`. Schlägt nur der Check-in fehl, fehlt der Knopf, die Karte bleibt vollständig. Sie bekommen `GameAdapter.claimCheckIn`.
 - `CheckInButton` in `GameCard` bleibt unverändert, er erscheint bei jedem Spiel mit `status.checkIn`. Bei Genshin und Star Rail liegt rechts im Kopf ein Figurenbild; der Knopf hat einen eigenen Hintergrund und bleibt darauf lesbar.
 - Auf der Detailseite kommt der Check-in als erster Eintrag in den bestehenden Abschnitt Täglich, wie bei Petit Planet mit den Check-in-Tagen des Monats.
-- **Ein Check-in je HoYoLAB-Login und Spiel:** Der Check-in gilt für das Konto, nicht für die UID. Hat ein Profil zwei Genshin-Konten, zeigen beide Karten denselben Status, ein Tipp auf einer Karte hakt beide ab.
+- **Ein Check-in je HoYoLAB-Login und Spiel:** Der Check-in gilt für das Konto, nicht für die UID. Hat ein Profil zwei Genshin-Konten, zeigen beide Karten denselben Status; die andere Karte springt erst mit ihrer nächsten Aktualisierung auf erledigt.
 - Tagesreset ist Mitternacht UTC+8 für alle vier Spiele. Der Status kommt mit der normalen Aktualisierung, nach dem Reset springt der Knopf spätestens nach einem Intervall auf offen.
 - **Freigaben:** Proxy unverändert, der Host steht schon in `ALLOWED_HOSTS`. In `capabilities/default.json` ersetzt `…/event/luna/*` den Eintrag `…/event/luna/hyg/*`, dazu kommt `…/event/sol/*`. Der Opener bekommt `act.hoyolab.com/ys/event/*` und `act.hoyolab.com/bbs/event/signin/*` für den Captcha-Fall.
 
@@ -1241,4 +1241,4 @@ Die Umsetzung beginnt im Browser mit einem Spiel und wird dann schrittweise auf 
 - [x] Petit Planet, README-Tabelle und Konzept nachziehen
 - [x] Petit Planet, Endpunkt für den Status des täglichen Check-ins finden
 - [x] Petit Planet, Check-in-Knopf im Kartenkopf, sammelt auf Tipp ein
-- [ ] Check-in-Knopf für Genshin Impact, Honkai: Star Rail und Zenless Zone Zero
+- [x] Check-in-Knopf für Genshin Impact, Honkai: Star Rail und Zenless Zone Zero

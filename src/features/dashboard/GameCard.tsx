@@ -8,7 +8,7 @@ import { artworkStyle, Card, Chip, GameIcon, OverflowDot, ResourceBar, SeasonBlo
 import { formatClock, formatDuration, isFull } from "../../lib/time";
 import { endsSoon } from "../../lib/endingSoon";
 import { haptic, openExternal } from "../../lib/native";
-import { CheckInNeedsPage } from "../../api/petit/checkIn";
+import { CheckInNeedsPage } from "../../api/checkIn";
 import { GAME_ACCENT, GAME_META } from "../../model/games";
 import type { GameAccountRef, GameStatus, Profile, Resource } from "../../model/types";
 import { challengeSummary, eventSummary, weeklyResetAt, weeklySummary } from "./taskSummary";

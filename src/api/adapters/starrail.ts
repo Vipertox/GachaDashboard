@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fetchWithCredentials } from "./credentialsForAccount";
 import { hoyoGet, roleParams } from "../hoyolab";
+import { claimCheckIn, optionalCheckIn, withCheckIn } from "../checkIn";
 import { makeResource, nonEmpty, num, optNum, parseOrThrow, section, timer } from "./util";
 import type { Account, GameAdapter, GameStatus } from "../../model/types";
 
@@ -143,11 +144,11 @@ export const starrailAdapter: GameAdapter = {
   game: "starrail",
   fetchStatus: (account, signal) =>
     fetchWithCredentials(account, async (creds) => {
-      const data = await hoyoGet(
-        `https://bbs-api-os.hoyolab.com/game_record/hkrpg/api/note?${roleParams(account)}`,
-        creds,
-        signal,
-      );
-      return parseStarRail(data, account);
+      const [data, checkIn] = await Promise.all([
+        hoyoGet(`https://bbs-api-os.hoyolab.com/game_record/hkrpg/api/note?${roleParams(account)}`, creds, signal),
+        optionalCheckIn("starrail", creds, signal),
+      ]);
+      return withCheckIn(parseStarRail(data, account), checkIn);
     }),
+  claimCheckIn: (account, signal) => fetchWithCredentials(account, (creds) => claimCheckIn("starrail", creds, signal)),
 };

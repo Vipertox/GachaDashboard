@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fetchWithCredentials } from "./credentialsForAccount";
 import { hoyoGet, roleParams } from "../hoyolab";
+import { claimCheckIn, optionalCheckIn, withCheckIn } from "../checkIn";
 import { makeResource, nonEmpty, num, optNum, parseOrThrow, section, timer } from "./util";
 import type { Account, GameAdapter, GameStatus } from "../../model/types";
 
@@ -146,11 +147,11 @@ export const genshinAdapter: GameAdapter = {
   game: "genshin",
   fetchStatus: (account, signal) =>
     fetchWithCredentials(account, async (creds) => {
-      const data = await hoyoGet(
-        `https://bbs-api-os.hoyolab.com/game_record/genshin/api/dailyNote?${roleParams(account)}`,
-        creds,
-        signal,
-      );
-      return parseGenshin(data, account);
+      const [data, checkIn] = await Promise.all([
+        hoyoGet(`https://bbs-api-os.hoyolab.com/game_record/genshin/api/dailyNote?${roleParams(account)}`, creds, signal),
+        optionalCheckIn("genshin", creds, signal),
+      ]);
+      return withCheckIn(parseGenshin(data, account), checkIn);
     }),
+  claimCheckIn: (account, signal) => fetchWithCredentials(account, (creds) => claimCheckIn("genshin", creds, signal)),
 };

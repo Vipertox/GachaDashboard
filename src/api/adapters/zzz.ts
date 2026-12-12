@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fetchWithCredentials } from "./credentialsForAccount";
 import { hoyoGet, roleParams } from "../hoyolab";
+import { claimCheckIn, optionalCheckIn, withCheckIn } from "../checkIn";
 import { makeResource, nonEmpty, num, optNum, parseOrThrow, section } from "./util";
 import type { Account, GameAdapter, GameStatus } from "../../model/types";
 
@@ -97,11 +98,11 @@ export const zzzAdapter: GameAdapter = {
   game: "zzz",
   fetchStatus: (account, signal) =>
     fetchWithCredentials(account, async (creds) => {
-      const data = await hoyoGet(
-        `https://sg-act-nap-api.hoyolab.com/event/game_record_zzz/api/zzz/note?${roleParams(account)}`,
-        creds,
-        signal,
-      );
-      return parseZzz(data, account);
+      const [data, checkIn] = await Promise.all([
+        hoyoGet(`https://sg-act-nap-api.hoyolab.com/event/game_record_zzz/api/zzz/note?${roleParams(account)}`, creds, signal),
+        optionalCheckIn("zzz", creds, signal),
+      ]);
+      return withCheckIn(parseZzz(data, account), checkIn);
     }),
+  claimCheckIn: (account, signal) => fetchWithCredentials(account, (creds) => claimCheckIn("zzz", creds, signal)),
 };
