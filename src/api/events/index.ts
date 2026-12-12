@@ -1,4 +1,5 @@
 import { genshinEvents } from "./genshin";
+import { petitEvents } from "./petit";
 import { starrailEvents } from "./starrail";
 import { wuwaEvents } from "./wuwa";
 import { zzzEvents } from "./zzz";
@@ -10,4 +11,5 @@ export const EVENT_ADAPTERS: Partial<Record<GameId, EventAdapter>> = {
   starrail: starrailEvents,
   zzz: zzzEvents,
   wuwa: wuwaEvents,
+  petit: petitEvents,
 };

@@ -4,7 +4,7 @@ import { useCharacterDetails, useRoster } from "../../app/hooks";
 import { CHARACTER_ADAPTERS } from "../../api/characters";
 import { ApiError, ERROR_TEXT } from "../../api/errors";
 import { Card, GameIcon, Skeleton, fieldCls, fieldStyle } from "../../components/ui";
-import { GAME_TERMS, RARITY_COLOR } from "../../model/games";
+import { RARITY_COLOR } from "../../model/games";
 import type { CharacterSummary, GameAccountRef, GameStatus, GameTerms, Profile } from "../../model/types";
 import { gearHints } from "./gearHints";
 import { applyPrefs, loadPrefs, savePrefs, SORT_LABEL, type RosterPrefs, type SortKey } from "./rosterView";
@@ -100,8 +100,17 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
   );
 }
 
-export function Roster({ profile, gameRef, status }: { profile: Profile; gameRef: GameAccountRef; status?: GameStatus }) {
-  const terms = GAME_TERMS[gameRef.game];
+export function Roster({
+  profile,
+  gameRef,
+  status,
+  terms,
+}: {
+  profile: Profile;
+  gameRef: GameAccountRef;
+  status?: GameStatus;
+  terms: GameTerms;
+}) {
   const roster = useRoster(profile, gameRef);
   const details = useCharacterDetails(profile, gameRef, roster);
   const [prefs, setPrefs] = useState<RosterPrefs>(() => loadPrefs(gameRef.game));

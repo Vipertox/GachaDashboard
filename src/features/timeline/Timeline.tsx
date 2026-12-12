@@ -221,7 +221,7 @@ export function Timeline({ profile, refs, showGames }: { profile: Profile; refs:
     const cal = calendars[n];
     const own = challengeList.map((x, k) => ({ ...x, q: challenges[k] })).filter((x) => x.ref === ref);
     const items = [
-      ...(cal.data ? fromCalendar(ref.game, cal.data) : []),
+      ...(cal.data ? fromCalendar(ref.game, cal.data, now) : []),
       ...own.flatMap((x) => (x.q.data ? (fromChallenge(ref.game, x.mode, x.q.data, now) ?? []) : [])),
     ].filter((i) => !prefs.hiddenKinds.includes(i.kind));
     const failed = own.filter((x) => x.q.isError);
@@ -241,16 +241,20 @@ export function Timeline({ profile, refs, showGames }: { profile: Profile; refs:
   const total = dayPx * win.days;
   const x = (frac: number) => frac * total;
 
+  const hasSeason = prefs.hiddenKinds.includes("season") || lanes.some((l) => l.items.some((i) => i.kind === "season"));
+
   const openItem = (i: TimelineItem, ref: GameAccountRef) => {
     if (i.source.type === "event") setOpen({ event: i.source.event });
     else if (i.source.type === "banner") setOpen({ banner: i.source.banner });
+    else if (i.source.type === "season") navigate(`/game/${ref.game}/${ref.uid}`);
     else navigate(`/game/${ref.game}/${ref.uid}?tab=herausforderungen`);
   };
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {KINDS.map((k) => (
+        {/* Den Filter "Saison" gibt es nur, wenn ein Spiel Saisons hat oder er gerade ausgeblendet ist */}
+        {KINDS.filter((k) => k !== "season" || hasSeason).map((k) => (
           <FilterChip
             key={k}
             on={!prefs.hiddenKinds.includes(k)}

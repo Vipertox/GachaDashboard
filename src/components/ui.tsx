@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { imageFor } from "../assets/registry";
-import { fraction, isFull, liveValue } from "../lib/time";
-import type { Resource } from "../model/types";
+import { fmtDateTime, seasonFraction, seasonLabel } from "../lib/season";
+import { formatDuration, fraction, isFull, liveValue } from "../lib/time";
+import type { Resource, Season } from "../model/types";
 
 /** Spiel-, Ressourcen- oder Figurenbild; eine Datei zum Schlüssel geht vor der URL, ohne beides ein neutrales Ersatzsymbol. */
 export function GameIcon({
@@ -257,3 +258,27 @@ export const btnPrimary = `${btn} bg-indigo-500 text-white`;
 export const btnGhost = `${btn}`;
 export const fieldCls = "w-full min-h-11 rounded-xl px-3 outline-none focus:ring-2 focus:ring-indigo-400";
 export const fieldStyle = { background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" };
+
+/** Restlaufzeit einer Saison statt einer Ausdauer-Ressource (Petit Planet). */
+export function SeasonBlock({ season, now, accent, large = false }: { season: Season; now: number; accent: string; large?: boolean }) {
+  const started = !season.start || season.start.getTime() <= now;
+  const left = (started ? season.end : season.start!).getTime() - now;
+  return (
+    <span className="block space-y-2">
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="text-sm truncate" style={{ color: "var(--muted)" }}>
+          {seasonLabel(season)}
+        </span>
+        <span className={`${large ? "text-3xl font-bold" : "text-2xl font-semibold"} shrink-0 whitespace-nowrap`}>
+          {left > 0 ? `${started ? "" : "in "}${formatDuration(left)}` : "Beendet"}
+        </span>
+      </span>
+      <ProgressBar frac={seasonFraction(season, now)} accent={accent} mode="progress" />
+      <span className="block text-sm" style={{ color: "var(--muted)" }}>
+        {!started
+          ? `Beginnt am ${fmtDateTime(season.start!)}`
+          : `Saison endet am ${fmtDateTime(season.end)}`}
+      </span>
+    </span>
+  );
+}

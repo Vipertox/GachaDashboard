@@ -1,6 +1,7 @@
 import {
   QueryClient,
   keepPreviousData,
+  useMutation,
   useQueries,
   useQuery,
   useQueryClient,
@@ -116,6 +117,22 @@ export function useGameStatus(profile: Profile, ref: GameAccountRef) {
 export function useGameStatuses(profile: Profile, refs: GameAccountRef[]) {
   const options = useStatusOptions();
   return useQueries({ queries: refs.map((r) => options(profile, r)) });
+}
+
+/**
+ * Täglichen Check-in einsammeln und danach den Stand neu laden, damit der Knopf auf erledigt springt.
+ * Fehler bleiben am Ergebnis (`error`), die Karte zeigt sie am Knopf.
+ */
+export function useClaimCheckIn(profile: Profile, ref: GameAccountRef) {
+  const qc = useQueryClient();
+  return useMutation<void, unknown>({
+    mutationFn: async () => {
+      const claim = ADAPTERS[ref.game].claimCheckIn;
+      if (!claim) return;
+      await claim(await loadAccount(qc, profile, ref));
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: statusKey(profile.id, ref) }),
+  });
 }
 
 /**

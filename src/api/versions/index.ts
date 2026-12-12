@@ -2,11 +2,13 @@ import { ApiError } from "../errors";
 import type { Banner, GameId, VersionFacts, VersionInfo } from "../../model/types";
 import { fetchHoyoAnnouncements } from "./hoyoverse";
 import { fetchKuroNews } from "./kuro";
-import { addDays, compareVersion, guessNextVersion, maxVersion, MIN_VERSION_DAYS, nextUpdateAfter, UPDATE_HOUR, VERSION_DAYS } from "./util";
+import { fetchPetitSeasonFacts } from "../petit/announcements";
+import { addDays, compareVersion, guessNextVersion, maxVersion, MIN_VERSION_DAYS, nextUpdateAfter, UPDATE_HOUR, versionDays } from "./util";
 import { fetchWikiFacts } from "./wiki";
+import { WIKIS } from "../fandom";
 
 /** Spiele mit Countdown, in der Reihenfolge der Seite ohne Profil. */
-export const VERSION_GAMES: GameId[] = ["genshin", "starrail", "zzz", "wuwa"];
+export const VERSION_GAMES: GameId[] = ["genshin", "starrail", "zzz", "wuwa", "petit"];
 
 /**
  * Offizielle Quelle je Spiel. ZZZ hat keine öffentliche Ankündigungs-Schnittstelle;
@@ -16,6 +18,8 @@ const OFFICIAL: Partial<Record<GameId, (signal?: AbortSignal) => Promise<Version
   genshin: (s) => fetchHoyoAnnouncements("genshin", s),
   starrail: (s) => fetchHoyoAnnouncements("starrail", s),
   wuwa: (s) => fetchKuroNews(s),
+  // Saisons statt Versionen, Ende aus dem Travel Pass; ein Wiki als Ersatz gibt es noch nicht
+  petit: (s) => fetchPetitSeasonFacts(s),
 };
 
 const DEFAULT_HOUR: Record<GameId, number> = {
@@ -23,6 +27,7 @@ const DEFAULT_HOUR: Record<GameId, number> = {
   starrail: UPDATE_HOUR.hoyoverse,
   zzz: UPDATE_HOUR.hoyoverse,
   wuwa: UPDATE_HOUR.kuro,
+  petit: UPDATE_HOUR.hoyoverse,
 };
 
 /** Ohne `current` ist eine Quelle wertlos, Fehler einzelner Quellen fallen weg. */
@@ -43,7 +48,7 @@ export interface FetchedFacts {
 
 /** Offizielle Quelle und Wiki parallel; ein Fehler nur einer Quelle bleibt folgenlos. */
 export async function fetchVersionFacts(game: GameId, signal?: AbortSignal): Promise<FetchedFacts> {
-  const [official, wiki] = await Promise.all([settle(OFFICIAL[game]?.(signal)), settle(fetchWikiFacts(game, DEFAULT_HOUR[game], signal))]);
+  const [official, wiki] = await Promise.all([settle(OFFICIAL[game]?.(signal)), settle(game in WIKIS ? fetchWikiFacts(game as keyof typeof WIKIS, DEFAULT_HOUR[game], signal) : undefined)]);
   if (!official && !wiki) throw new ApiError("network", "Keine Quelle für die Version erreichbar");
   return { official, wiki };
 }
@@ -83,25 +88,30 @@ export function mergeVersionFacts(game: GameId, ranked: VersionFacts[], now = ne
   if (!current) return undefined;
   const same = ranked.filter((f) => f.current === current);
   const used = new Set<VersionFacts>();
-  const pick = <K extends "start" | "end" | "next">(key: K, ok: (f: VersionFacts) => boolean = () => true): VersionFacts[K] => {
+  const pick = <K extends "start" | "end" | "next" | "currentLabel" | "nextLabel">(key: K, ok: (f: VersionFacts) => boolean = () => true): VersionFacts[K] => {
     const f = same.find((x) => x[key] !== undefined && ok(x));
     if (f) used.add(f);
     return f?.[key];
   };
   const start = pick("start");
   const next = pick("next");
+  const currentLabel = pick("currentLabel");
+  const nextLabel = pick("nextLabel");
   // Ein Ende kurz nach dem Beginn ist nur das Ende der ersten Bannerphase, kein Versionsende.
   let end = pick("end", (f) => f.end! > addDays(now, -1) && (!start || f.end! >= addDays(start, MIN_VERSION_DAYS)));
   const endEstimated = !end;
   if (!end) {
     // Ohne Beginn bleibt nur die Schätzung ab jetzt; die Anzeige kennzeichnet sie.
-    end = addDays(start ?? now, VERSION_DAYS);
-    while (end < now) end = addDays(end, VERSION_DAYS);
+    const days = versionDays(game);
+    end = addDays(start ?? now, days);
+    while (end < now) end = addDays(end, days);
   }
   if (used.size === 0) used.add(same[0]);
   return {
     game,
     current,
+    currentLabel,
+    nextLabel,
     start,
     next: next ?? guessNextVersion(current),
     nextGuessed: !next,

@@ -11,7 +11,7 @@ import { useApp } from "../../app/state";
 
 const COLORS = ["#6366f1", "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#ec4899"];
 
-const HOYO_GAMES: GameId[] = ["genshin", "starrail", "zzz"];
+const HOYO_GAMES: GameId[] = ["genshin", "starrail", "zzz", "petit"];
 
 type FoundAccount = { game: GameId; uid: string; region: string; nickname?: string };
 

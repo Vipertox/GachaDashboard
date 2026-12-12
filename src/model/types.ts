@@ -1,8 +1,8 @@
 import type { ApiError } from "../api/errors";
 
-export type GameId = "genshin" | "starrail" | "zzz" | "wuwa";
+export type GameId = "genshin" | "starrail" | "zzz" | "wuwa" | "petit";
 
-export const GAME_IDS: GameId[] = ["genshin", "starrail", "zzz", "wuwa"];
+export const GAME_IDS: GameId[] = ["genshin", "starrail", "zzz", "wuwa", "petit"];
 
 export interface Resource {
   label: string;
@@ -20,6 +20,8 @@ export interface Task {
   done: number;
   total: number;
   iconKey?: string;
+  /** Auf der Karte als Prozent statt "3/5", z. B. "Omnidex · 15 %". */
+  percent?: boolean;
 }
 
 export interface Countdown {
@@ -49,11 +51,47 @@ export interface DetailSection {
   facts: Fact[];
 }
 
+/** Saison eines Spiels ohne Versionen (Petit Planet), aus den Ankündigungen. */
+export interface Season {
+  /** "Season of Snowfall" */
+  name: string;
+  /** Kurzform mit Nummer, z. B. "S1". */
+  short?: string;
+  start?: Date;
+  end: Date;
+}
+
+export interface CheckIn {
+  /** Heute schon eingecheckt. */
+  done: boolean;
+  /** Check-in-Tage im laufenden Monat. */
+  days?: number;
+  /** Seite zum Einchecken. */
+  url: string;
+}
+
+/** Nachbar auf dem Planeten (Petit Planet) mit Fortschritt. */
+export interface Neighbor {
+  id: string;
+  name: string;
+  iconUrl?: string;
+  /** Freundschaftsstufe (`favor_level`); die Höchststufe nennt die Schnittstelle nicht. */
+  level?: number;
+}
+
 export interface GameStatus {
   game: GameId;
   uid: string;
   nickname: string;
-  primary: Resource;
+  /** Die große Anzeige auf Karte und Detailseite. Fehlt bei Spielen ohne Ausdauer (Petit Planet), dann zählt `season`. */
+  primary?: Resource;
+  /** Laufende Saison statt Ausdauer, siehe docs/Konzept.md, Abschnitt "Petit Planet". */
+  season?: Season;
+  /** Stufe im Kopf der Karte, z. B. die Planet-Stufe. */
+  level?: { label: string; value: number };
+  neighbors?: Neighbor[];
+  /** Täglicher Check-in auf HoYoLAB (Petit Planet); fehlt, wenn der Status nicht abrufbar ist. */
+  checkIn?: CheckIn;
   secondary: Resource[];
   tasks: Task[];
   sections: DetailSection[];
@@ -214,8 +252,8 @@ export interface BannerItem {
   rarity: number;
 }
 
-/** Reihenfolge in der Anzeige: Charaktere, dann Waffen (Lichtkegel, W-Engines), dann alles Weitere. */
-export type BannerKind = "character" | "weapon" | "other";
+/** Reihenfolge in der Anzeige: Charaktere, dann Waffen (Lichtkegel, W-Engines), Outfits und Möbel (Petit Planet), dann alles Weitere. */
+export type BannerKind = "character" | "weapon" | "outfit" | "furniture" | "other";
 
 export interface Banner {
   id: string;
@@ -227,6 +265,10 @@ export interface Banner {
   end?: Date;
   status: EventStatus;
   items: BannerItem[];
+  /** Stufe des ganzen Banners, wenn es keine einzelnen Items nennt (Petit Planet: 4 Stellar, 5 Miracle). */
+  rarity?: number;
+  /** Bild des Banners statt der Items. */
+  imageUrl?: string;
   /** Seite des Banners bei der Quelle, z. B. im Wiki. */
   sourceUrl?: string;
 }
@@ -234,6 +276,8 @@ export interface Banner {
 export interface EventCalendar {
   events: GameEvent[];
   banners: Banner[];
+  /** Laufende Saison (Petit Planet), als eigener Balken in der Zeitleiste. */
+  season?: Season;
   /** Banner kommen aus einer eigenen Quelle, die ausfallen darf; dann bleiben die Events sichtbar. */
   bannersError?: ApiError;
 }
@@ -245,6 +289,12 @@ export interface EventAdapter {
   bannersOnly?: boolean;
   /** Quellennachweis unter den Bannern, nötig bei Daten aus einem Wiki. */
   source?: { label: string; url: string };
+  /** Name der Banner im Spiel ("Starsea Call"); mit ihm zeigt die Karte, wann das nächste Banner endet. */
+  bannerLabel?: string;
+  /** Die Quelle kennt keinen Fortschritt (Petit Planet): gezählt werden laufende statt offene Events. */
+  noProgress?: boolean;
+  /** Verweis auf weitere, auch angekündigte Events, z. B. eine Fan-Seite. */
+  moreUrl?: { label: string; url: string };
 }
 
 export interface GameTerms {
@@ -269,6 +319,8 @@ export interface GameMeta {
   iconKey: string;
   artworkKey: string;
   accentColor: string;
+  /** Petit Planet hat keine Figuren, der Tab entfällt. */
+  hasCharacters: boolean;
 }
 
 /** Zugangsdaten und Konto fuer genau einen Abruf. */
@@ -286,6 +338,8 @@ export interface Account {
 export interface GameAdapter {
   game: GameId;
   fetchStatus(account: Account, signal?: AbortSignal): Promise<GameStatus>;
+  /** Täglichen Check-in einsammeln (Petit Planet), auf Tipp im Kartenkopf. */
+  claimCheckIn?(account: Account, signal?: AbortSignal): Promise<void>;
 }
 
 export interface GameAccountRef {
@@ -319,6 +373,9 @@ export const DEFAULT_SETTINGS: AppSettings = { refreshMinutes: 10, theme: "syste
 /** Angaben einer Quelle zur Spielversion; was fehlt, ergänzt die nächste Quelle. */
 export interface VersionFacts {
   current?: string;
+  /** Anzeige statt "Version X.Y", z. B. "S1 · Season of Snowfall". */
+  currentLabel?: string;
+  nextLabel?: string;
   start?: Date;
   /** Ende der aktuellen Version, zugleich Beginn der nächsten. */
   end?: Date;
@@ -330,6 +387,10 @@ export interface VersionFacts {
 export interface VersionInfo {
   game: GameId;
   current?: string;
+  /** Anzeige statt "Version X.Y" (Petit Planet: Saisonname). */
+  currentLabel?: string;
+  /** Anzeige der nächsten Saison; fehlt sie bei einem Spiel mit Saisons, ist sie noch nicht angekündigt. */
+  nextLabel?: string;
   start?: Date;
   next: string;
   /** Die Folgeversion nennt noch keine Quelle, sie ist hochgezählt. */

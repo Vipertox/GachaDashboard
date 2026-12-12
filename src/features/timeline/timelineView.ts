@@ -1,11 +1,12 @@
 import { GAME_IDS, type Banner, type Challenge, type ChallengeMode, type EventCalendar, type EventStatus, type GameEvent, type GameId } from "../../model/types";
 
-export type TimelineKind = "banner" | "event" | "challenge";
+export type TimelineKind = "season" | "banner" | "event" | "challenge";
 
-/** Reihenfolge der Bereiche je Spiel. */
-export const KINDS: TimelineKind[] = ["banner", "event", "challenge"];
+/** Reihenfolge der Bereiche je Spiel. Die Saison gibt es nur bei Petit Planet. */
+export const KINDS: TimelineKind[] = ["season", "banner", "event", "challenge"];
 
 export const KIND_LABEL: Record<TimelineKind, string> = {
+  season: "Saison",
   banner: "Banner",
   event: "Events",
   challenge: "Herausforderungen",
@@ -14,7 +15,8 @@ export const KIND_LABEL: Record<TimelineKind, string> = {
 export type TimelineSource =
   | { type: "event"; event: GameEvent }
   | { type: "banner"; banner: Banner }
-  | { type: "challenge"; mode: string };
+  | { type: "challenge"; mode: string }
+  | { type: "season" };
 
 /** Ein Balken der Zeitleiste. */
 export interface TimelineItem {
@@ -37,8 +39,25 @@ export interface TimelineItem {
 const frac = (p: { current: number; max: number } | undefined) =>
   p && p.max ? Math.min(1, Math.max(0, p.current / p.max)) : undefined;
 
-/** Events und Banner eines Spiels als Balken. */
-export function fromCalendar(game: GameId, cal: EventCalendar): TimelineItem[] {
+/** Events und Banner eines Spiels als Balken, bei Petit Planet dazu die Saison. */
+export function fromCalendar(game: GameId, cal: EventCalendar, now = Date.now()): TimelineItem[] {
+  const s = cal.season;
+  const season: TimelineItem[] = s
+    ? [
+        {
+          key: `${game}-season`,
+          kind: "season",
+          game,
+          name: s.name,
+          start: s.start,
+          end: s.end,
+          status: s.start && s.start.getTime() > now ? "upcoming" : "running",
+          note: s.short,
+          icons: [],
+          source: { type: "season" },
+        },
+      ]
+    : [];
   const events = cal.events.map(
     (e): TimelineItem => ({
       key: `${game}-event-${e.id}`,
@@ -69,7 +88,7 @@ export function fromCalendar(game: GameId, cal: EventCalendar): TimelineItem[] {
       source: { type: "banner", banner: b },
     };
   });
-  return [...banners, ...events];
+  return [...season, ...banners, ...events];
 }
 
 /**
