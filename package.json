@@ -24,7 +24,7 @@
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-store": "^2.5.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
-    "hono": "^4.13.16",
+    "hono": "^4.13.28",
     "js-md5": "^0.9.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
